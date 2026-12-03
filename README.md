@@ -37,7 +37,7 @@ Full fit notes, tables and limits: RESEARCH.md.
 Age counts from the listing date to the snapshot date; an unknown listing
 date counts as 365 days. A protocol is live-token when the snapshot
 records a market cap for it; otherwise it is pre-token. The board holds
-207 rows: every board-eligible pre-token protocol, including the
+198 rows: every board-eligible pre-token protocol, including the
 40-protocol watchlist. A protocol is board-eligible when it records no
 token and is not a wrapped, staked, bridged, managed-curator or
 exchange-house product (judged by category and name pattern, never by a
@@ -72,6 +72,45 @@ verdict is the expected value per hour of farming (implied value divided
 by total hours) and the net after cost; the board has a sortable Per hour
 column and the detail view shows the verdict. The position size
 ($20-$500) is not a cost — the deposit comes back.
+Two more things let the reader check the model instead of trusting it.
+Every detail view names the protocol's three nearest priced peers: the
+live-token protocols closest in category and size, with their real market
+caps and market-cap / TVL ratios, beside this protocol's implied-value /
+TVL ratio. And the dashboard carries a ledger of the whole snapshot:
+all 758 protocols accounted for — 198 on the board, 144 live-token,
+193 set aside by category (bridges, liquid staking, CEX and the like)
+and 223 set aside by name rule (most of them already record a token but
+carry no market cap). Nothing in the snapshot is hidden.
+
+## KPI strip and the noise control
+
+The board opens with a KPI strip — board rows, launched protocols,
+median TVL, top implied value, median launch odds, watchlist coverage —
+every figure computed from the snapshot and the ranked board at build
+time, never hardcoded.
+
+The model paragraph also names its noise control: a junk term (protocol
+name length) was fitted alongside the value model and rejected by the
+same 5-fold held-out test — held-out mean log error 0.670 with it,
+0.658 without it. A second junk term (a hash of the slug) was rejected
+the same way (0.666). The test can reject what does not work, so a term
+that stays in the model earned its place. See RESEARCH.md for the full
+test.
+
+## Bootstrap rank ranges
+
+Ranks are point estimates, and the board says how uncertain they are.
+At build time the value formula is refitted on 200 bootstrap samples
+of the 93 live-token protocols (resampled with replacement, fixed seed
+so the build stays deterministic), each row's implied value is
+recomputed with its token odds held fixed, and the board is re-ranked.
+Each row carries the 5th–95th percentile of its rank across the
+replicates — a 90% range shown in its own column. The point estimate
+(the shipped rank) never changes. The ranges are honest about the
+model's limits: the top rows are tight (rank 1 sits in 1–4), the middle
+of the board is loose (median width 14 ranks), and seven mid-board
+rows span 60–80 ranks — the board is dense there, so small refits
+shuffle it. See RESEARCH.md for the full numbers.
 
 ## Run it
 

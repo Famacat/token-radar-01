@@ -27,8 +27,23 @@ body {
 .integrity b { color: var(--ink); }
 .integrity .ok { color: var(--muted); }
 .integrity .flag { color: var(--neg); font-weight: 600; }
+.kpi { margin: 0 0 8px; color: var(--ink); font-size: 14px; }
+.kpi:empty { display: none; }
+.kpi b { color: var(--ink); }
+.noise { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.rankrange { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 .warn { margin: 0; color: var(--accent); font-size: 14px; }
+.warn { margin: 0 0 8px; color: var(--accent); font-size: 14px; }
+.ledger { margin: 0; color: var(--ink); background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+.ledger:empty { display: none; }
 main { padding: 18px 0 40px; }
+.ledgerbox { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin-bottom: 12px; }
+.ledgerbox summary { cursor: pointer; font-weight: 600; }
+.ledgerbox .muted { color: var(--muted); font-size: 14px; }
+#ledgerBreak { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-top: 10px; }
+#ledgerBreak .ledgertable { background: transparent; }
+#ledgerBreak .ledgertable td, #ledgerBreak .ledgertable th { padding: 6px 10px; }
+#ledgerBreak .muted { grid-column: 1 / -1; margin: 0; }
 .controls {
   display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
   background: var(--surface); border: 1px solid var(--border);
@@ -53,7 +68,7 @@ main { padding: 18px 0 40px; }
 .count { display: inline-block; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 5px 10px; margin: 4px 0 10px; font-size: 14px; }
 .tablebox { overflow: auto; max-height: min(72vh, 760px); border: 1px solid var(--border); border-radius: 10px; }
 table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; }
-th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; background: var(--surface); }
 thead th { position: sticky; top: 0; z-index: 2; border-bottom: 2px solid var(--border); }
 th[data-sort] { cursor: pointer; user-select: none; }
@@ -64,6 +79,7 @@ tbody tr:hover { background: var(--hover); }
 #board tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
 #board tbody tr:nth-child(even):hover { background: var(--hover); }
 td.num, th.num { text-align: right; }
+td.range { color: var(--muted); }
 td.rank { color: var(--accent); font-weight: 700; }
 td.name { font-weight: 600; white-space: normal; min-width: 170px; }
 td.name .slug { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
@@ -98,6 +114,11 @@ td.pos { color: var(--accent); }
 #dBody ol.steps li { counter-increment: step; position: relative; margin-bottom: 10px; padding: 12px 14px 12px 50px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; line-height: 1.6; }
 #dBody ol.steps li::before { content: counter(step); position: absolute; left: 13px; top: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #0b0f14; font-weight: 700; font-size: 13px; line-height: 24px; text-align: center; }
 #dBody .note { color: var(--muted); font-size: 13px; }
+#dBody table.peers { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; font-size: 13px; margin-bottom: 6px; }
+#dBody table.peers th { background: transparent; }
+#dBody table.peers td, #dBody table.peers th { padding: 7px 10px; }
+#dBody table.peers tbody tr { cursor: default; }
+#dBody table.peers tbody tr:hover { background: transparent; }
 @media (max-width: 640px) {
   .top h1 { font-size: 26px; }
   .controls input[type="search"], .controls select { min-width: 0; width: 100%; }

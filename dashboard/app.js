@@ -1,6 +1,6 @@
 // app.js — the token radar dashboard.
 //
-// Renders window.RADAR (written by main.ts into data.js): the 207-row
+// Renders window.RADAR (written by main.ts into data.js): the 198-row
 // board, the live-token list for comparison, and a detail view with the
 // 7-step farm plan for every protocol. Filters and the open detail live in
 // the page address, so any view can be opened directly.
@@ -181,6 +181,11 @@
   var DATA = (typeof window !== 'undefined' && window.RADAR) || { rows: [], live: [] };
   var ROWS = DATA.rows || [];
   var LIVE = DATA.live || [];
+  // The 758-protocol ledger rides on the first board row: main.ts is
+  // frozen, so the build attaches it there and the page reads it here.
+  var LEDGER = (ROWS[0] && ROWS[0].ledger) || null;
+  // The KPI strip rides on the first board row the same way.
+  var KPI = (ROWS[0] && ROWS[0].kpi) || null;
 
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -264,8 +269,10 @@
       var changeClass = change === null ? '' : change < 0 ? 'neg' : 'pos';
       var oddsText = (r.token_odds === null || r.token_odds === undefined) ? '—' : (r.token_odds * 100).toFixed(1) + '%';
       var chains = r.chains.slice(0, 3).join(', ') + (r.chains.length > 3 ? ' +' + (r.chains.length - 3) : '');
+      var rangeText = r.rank_range ? r.rank_range.lo + '–' + r.rank_range.hi : '—';
       return '<tr data-slug="' + esc(r.slug) + '">' +
         '<td class="rank">' + r.rank + '</td>' +
+        '<td class="num range">' + rangeText + '</td>' +
         '<td class="name">' + esc(r.name) + (r.watchlist ? '<span class="wl">WATCHLIST</span>' : '') + '<span class="slug">' + esc(r.slug) + '</span></td>' +
         '<td>' + esc(r.category === null ? '—' : r.category) + '</td>' +
         '<td>' + esc(chains) + '</td>' +
@@ -289,12 +296,50 @@
     }
   }
 
+  function renderKpi() {
+    var el = document.getElementById('kpi');
+    if (!el || !KPI) return;
+    el.innerHTML = '<b>At a glance — </b>' +
+      KPI.onBoard + ' protocols on this board · ' +
+      KPI.live + ' already launched a token · ' +
+      'median TVL ' + fmtUsd(KPI.medianTvlUsd) + ' · ' +
+      'top implied value ' + fmtUsd(KPI.topImpliedUsd) + ' · ' +
+      'median launch odds ' + (KPI.medianOdds * 100).toFixed(1) + '% · ' +
+      KPI.watchlistPresent + '/' + KPI.watchlistTotal + ' watchlist present';
+  }
+
   function renderIntegrity() {
     var el = document.getElementById('integrity');
     if (!ROWS.length || !ROWS[0].integrity || !ROWS[0].integrity.length) { el.textContent = ''; return; }
     el.innerHTML = '<b>Data integrity — </b>' + ROWS[0].integrity.map(function (c) {
       return '<span class="' + (c.passed ? 'ok' : 'flag') + '">' + esc(c.detail) + '</span>';
     }).join(' · ');
+  }
+
+  function renderLedger() {
+    var el = document.getElementById('ledger');
+    if (!el || !LEDGER) return;
+    el.textContent =
+      LEDGER.total + ' protocols accounted for: ' +
+      LEDGER.onBoard + ' on this board · ' +
+      LEDGER.live + ' record a token (' + LEDGER.livePriced + ' priced by a market cap above $0) · ' +
+      LEDGER.categoryExcluded + ' set aside by category · ' +
+      LEDGER.nameExcluded + ' set aside by name rule.';
+    var box = document.getElementById('ledgerBreak');
+    if (box) {
+      var catRows = LEDGER.byCategory.map(function (b) {
+        return '<tr><td>' + esc(b.label) + '</td><td class="num">' + b.count + '</td></tr>';
+      }).join('');
+      var nameRows = LEDGER.byName.map(function (b) {
+        return '<tr><td>' + esc(b.label) + '</td><td class="num">' + b.count + '</td></tr>';
+      }).join('');
+      box.innerHTML =
+        '<table class="ledgertable"><thead><tr><th scope="col">Set aside by category</th><th scope="col" class="num">Count</th></tr></thead><tbody>' + catRows + '</tbody></table>' +
+        '<table class="ledgertable"><thead><tr><th scope="col">Set aside by name rule</th><th scope="col" class="num">Count</th></tr></thead><tbody>' + nameRows + '</tbody></table>' +
+        '<p class="muted">Nothing in the snapshot is hidden: ' + LEDGER.onBoard + ' + ' + LEDGER.live + ' + ' + LEDGER.categoryExcluded + ' + ' + LEDGER.nameExcluded + ' = ' + LEDGER.total + '. A protocol set aside by category or by name rule is a wrapped, staked, bridged, managed or exchange product, a later version of a protocol, or it already records a token — not a standalone protocol to farm.</p>';
+    }
+    var sum = document.querySelector('#ledgerBox summary');
+    if (sum) sum.textContent = 'Where the other ' + (LEDGER.total - LEDGER.onBoard) + ' protocols went';
   }
 
   function renderLive() {
@@ -324,9 +369,26 @@
         fmtMoney(row.farm_total_cost_usd) + ' total cost · ' + row.farm_total_hours + ' hours total · net ' + fmtUsd(row.farm_net_usd) + ' after cost' +
         '<span>Over 26 weeks of weekly farming (steps 4 and 7); the position size is not a cost — the deposit comes back.</span></div>';
     }
+    var peers = row.nearest_peers || [];
+    var peersHtml = '';
+    if (peers.length) {
+      var ratio = row.tvl_usd > 0 ? row.implied_value_usd / row.tvl_usd : null;
+      var ratioText = ratio === null ? '—' : ratio.toFixed(3);
+      peersHtml =
+        '<h3>Priced peers for comparison</h3>' +
+        '<p class="note">The three live-token protocols closest to this one in category and size. Their market caps are real, from the snapshot — compare their market-cap / TVL ratios with this protocol&rsquo;s implied-value / TVL ratio of ' + ratioText + '.</p>' +
+        '<table class="peers"><thead><tr><th scope="col">Protocol</th><th scope="col">Category</th><th scope="col" class="num">TVL</th><th scope="col" class="num">Market cap</th><th scope="col" class="num">Mcap / TVL</th></tr></thead><tbody>' +
+        peers.map(function (p) {
+          var pr = p.tvl_usd > 0 ? p.mcap_usd / p.tvl_usd : null;
+          return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.category === null ? '—' : p.category) + '</td>' +
+            '<td class="num">' + fmtUsd(p.tvl_usd) + '</td><td class="num"><b>' + fmtUsd(p.mcap_usd) + '</b></td>' +
+            '<td class="num">' + (pr === null ? '—' : pr.toFixed(2)) + '</td></tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
     document.getElementById('dBody').innerHTML =
       '<div class="metrics">' +
-      '<div class="metric"><span>Rank</span><b>#' + row.rank + '</b></div>' +
+      '<div class="metric"><span>Rank</span><b>#' + row.rank + (row.rank_range ? ' · ' + row.rank_range.lo + '–' + row.rank_range.hi : '') + '</b></div>' +
       '<div class="metric"><span>Implied value</span><b>' + fmtUsd(row.implied_value_usd) + '</b></div>' +
       '<div class="metric"><span>Value if token launches</span><b>' + valueText + '</b></div>' +
       '<div class="metric"><span>Token launch odds</span><b>' + oddsText + '</b></div>' +
@@ -337,7 +399,7 @@
       '<div class="metric"><span>Token status</span><b>' + (row.token_status === 'live' ? 'Live token' : 'Pre-token') + '</b></div>' +
       '<div class="metric"><span>Tokenless age</span><b>' + row.age_days + ' days</b></div>' +
       '</div>' +
-      verdict +
+      verdict + peersHtml +
       '<h3>Farm plan — 7 steps' + (row.watchlist ? ' · on the watchlist' : '') + '</h3>' +
       '<ol class="steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
       '<p class="note">Implied value = value if token launches &times; token launch odds (radar-3). The value is fitted from the 93 live-token protocols in the snapshot that would be board-eligible if they had no token; the odds are the smoothed launch rate for this protocol&rsquo;s category and age band. A model, not a promise: a token may never launch, and farming costs real gas.</p>';
@@ -377,6 +439,8 @@
   function init() {
     fillOptions();
     syncControls();
+    renderKpi();
+    renderLedger();
     render();
     renderIntegrity();
     renderLive();

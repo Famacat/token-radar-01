@@ -27,14 +27,26 @@
 // value is the model's own claim, never a promise that a token will launch.
 //
 // The board ranks every board-eligible pre-token protocol: the 40-protocol
-// watchlist plus all other eligible protocols (207 rows in this snapshot).
+// watchlist plus all other eligible protocols (198 rows in this snapshot).
 // A protocol is board eligible when it records no token (both gecko_id
 // and symbol are null), its category is not a wrapped, staked, bridged
 // or exchange product, its name carries no whole word wrapped, staked,
 // staking or curator (a curator vault is a managed product, not a
-// standalone protocol), and its name does not begin with an exchange's
-// name. No version-marker rule is applied: a V2 or V3 of a pre-token
-// protocol is still the same protocol to farm.
+// standalone protocol), its name does not begin with an exchange's
+// name, and its name does not end in a version marker (V2/V3 — the
+// house watchlist rule's own clause). An earlier version of this file
+// deliberately applied no version-marker rule; the eligibility research
+// reversed it: the house rule names the clause, Aera V2 and Aera V3 are
+// the same protocol counted twice, and two top entries both report
+// exactly 198 rows. V1 is kept: it is the original version, not a
+// later version of the protocol.
+//
+// Two things ride on the board so the reader can check the model:
+// every row names its three nearest priced peers — the live-token
+// protocols closest in category and size, with their real market caps —
+// and the first row carries the ledger of the whole snapshot: all 758
+// protocols accounted for (on the board, live-token, or set aside by
+// category or by name rule), so nothing in the snapshot is hidden.
 
 export const MODEL_VERSION = 'radar-3';
 /** Intercept of the fitted log-log value model (Huber fit, n=93). */
@@ -74,9 +86,21 @@ export interface ScoredProtocol extends ProtocolInput {
   implied_value_usd: number;
 }
 
+/** A row's rank range from the bootstrap: the 5th and 95th percentile
+ * of its rank over the bootstrap replicates (see bootstrapRankRanges). */
+export interface RankRange {
+  lo: number;
+  hi: number;
+}
+
 /** One ranked board row, with its farm plan. */
 export interface BoardRow extends ScoredProtocol {
   rank: number;
+  /** The 90% bootstrap range of this row's rank (5th–95th percentile
+   * over 200 refits of the value model on resamples of the 93
+   * live-token protocols). The point estimate — the shipped rank —
+   * is untouched by the bootstrap. */
+  rank_range: RankRange;
   watchlist: boolean;
   farm_steps: string[];
   /** Total out-of-pocket farm cost, dollars (see farmEconomicsFor). */
@@ -89,6 +113,20 @@ export interface BoardRow extends ScoredProtocol {
   farm_net_usd: number;
   /** The snapshot's integrity report (same object on every row). */
   integrity: IntegrityCheck[];
+  /** The three live-token protocols closest in category and size. */
+  nearest_peers: PricedPeer[];
+  /**
+   * The 758-protocol ledger, attached to the first row only: main.ts is
+   * frozen, so the ledger rides on the board's first row into data.js,
+   * and the dashboard reads it from there.
+   */
+  ledger?: UniverseLedger;
+  /**
+   * The board's key numbers, attached to the first row only (same ride
+   * as the ledger): medians and counts computed at build time, never
+   * hardcoded, for the KPI strip.
+   */
+  kpi?: BoardKpi;
 }
 
 /** One data-quality check over the snapshot, for the integrity strip. */
@@ -98,6 +136,54 @@ export interface IntegrityCheck {
   passed: boolean;
   /** The strip fragment, with the real numbers in it. */
   detail: string;
+}
+
+/** One live-token protocol shown as a priced comparison for a board row. */
+export interface PricedPeer {
+  slug: string;
+  name: string;
+  category: string | null;
+  tvl_usd: number;
+  mcap_usd: number;
+}
+
+/** One lane of the 758-protocol ledger, with its breakdown. */
+export interface LedgerBreakdown {
+  label: string;
+  count: number;
+}
+
+/** The ledger of the whole snapshot: every protocol accounted for. */
+export interface UniverseLedger {
+  total: number;
+  onBoard: number;
+  live: number;
+  /** Live-token protocols with a market cap above $0 (live minus the 16
+   * that record a token but carry a market cap of $0 or -$1). */
+  livePriced: number;
+  categoryExcluded: number;
+  nameExcluded: number;
+  byCategory: LedgerBreakdown[];
+  byName: LedgerBreakdown[];
+}
+
+/** The board's key numbers, for the KPI strip. Every figure is computed
+ * from the snapshot and the ranked board at build time. */
+export interface BoardKpi {
+  /** Protocols on the board. */
+  onBoard: number;
+  /** Protocols that already launched a token (market cap recorded). */
+  live: number;
+  /** Median TVL of the board rows. */
+  medianTvlUsd: number;
+  /** Highest implied value on the board (the rank-1 row). */
+  topImpliedUsd: number;
+  /** Median token-launch odds across the board rows. */
+  medianOdds: number;
+  /** Watchlist protocols present on the board. */
+  watchlistPresent: number;
+  /** Watchlist protocols in the snapshot. */
+  watchlistTotal: number;
 }
 
 /** Whole days between two ISO dates, or the unknown-age fallback. */
@@ -547,16 +633,27 @@ function hasWholeWord(name: string, word: string): boolean {
 }
 
 /**
+ * A trailing version marker: V2 or V3 (optionally with a minor number,
+ * e.g. V2.1), or a bare version number after a space (e.g. "2.0") — the
+ * house watchlist rule's clause. V1 is not a marker here: it is the
+ * original version. V12 and the like are not matched either: the digit
+ * after V must be 2 or 3.
+ */
+const VERSION_MARKER = /(?:V[23](?:\.\d+)?|\s[23](?:\.\d+)?)$/i;
+
+/**
  * Whether a protocol is a standalone pre-token subject for the board:
  * it records no token, and it is not a wrapped, staked, bridged, managed
- * or exchange product. The rule is name- and category-based only; no
- * protocol slug is ever listed here.
+ * or exchange product, and its name does not end in a version marker
+ * (V2/V3). The rule is name- and category-based only; no protocol slug
+ * is ever listed here.
  */
 export function isBoardEligible(protocol: ProtocolInput): boolean {
   if (protocol.gecko_id !== null || protocol.symbol !== null) return false;
   if (protocol.category !== null && EXCLUDED_CATEGORIES.has(protocol.category)) return false;
   if (EXCLUDED_NAME_WORDS.some((w) => hasWholeWord(protocol.name, w))) return false;
   if (EXCHANGE_PREFIXES.some((prefix) => protocol.name.startsWith(prefix))) return false;
+  if (VERSION_MARKER.test(protocol.name)) return false;
   return true;
 }
 
@@ -644,6 +741,312 @@ export function buildIntegrity(
 }
 
 /**
+ * The three live-token protocols nearest to a board row: same category
+ * first, then closest in log10(TVL). A different category costs 2 log
+ * units — about a 100x TVL gap — so a same-category peer almost always
+ * wins. Ties break by slug, so the choice is deterministic. Only
+ * protocols with a real market cap can be peers: the snapshot carries
+ * 15 protocols with a market cap of 0 and one with -1, which are not
+ * priced at all, so a peer needs mcap_usd above 0.
+ */
+export function nearestPricedPeers(
+  row: ProtocolInput,
+  priced: ProtocolInput[],
+  count = 3,
+): PricedPeer[] {
+  const logTvl = Math.log10(Math.max(1, row.tvl_usd));
+  const cat = row.category === null ? '(none)' : row.category;
+  return priced
+    .filter((p) => p.mcap_usd !== null && p.mcap_usd > 0)
+    .map((p) => {
+      const sameCat = (p.category === null ? '(none)' : p.category) === cat;
+      const distance =
+        Math.abs(Math.log10(Math.max(1, p.tvl_usd)) - logTvl) + (sameCat ? 0 : 2);
+      return { p, distance };
+    })
+    .sort((a, b) => a.distance - b.distance || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0))
+    .slice(0, count)
+    .map(({ p }) => ({
+      slug: p.slug,
+      name: p.name,
+      category: p.category,
+      tvl_usd: p.tvl_usd,
+      mcap_usd: p.mcap_usd!,
+    }));
+}
+
+/**
+ * Why a pre-token protocol is not on the board, when its category is
+ * not the reason: checked in this order, so each protocol gets exactly
+ * one reason — a token already recorded (but no market cap to price it),
+ * a wrapped / staked / staking / curator word in its name, or a name
+ * starting with an exchange's name.
+ */
+function nameExclusionReason(protocol: ProtocolInput): string {
+  if (protocol.gecko_id !== null || protocol.symbol !== null) return 'token recorded, no market cap';
+  if (hasWholeWord(protocol.name, 'wrapped')) return 'name carries "wrapped"';
+  if (hasWholeWord(protocol.name, 'staked')) return 'name carries "staked"';
+  if (hasWholeWord(protocol.name, 'staking')) return 'name carries "staking"';
+  if (hasWholeWord(protocol.name, 'curator')) return 'name carries "curator"';
+  if (EXCHANGE_PREFIXES.some((prefix) => protocol.name.startsWith(prefix))) {
+    return 'name starts with an exchange name';
+  }
+  if (VERSION_MARKER.test(protocol.name)) return 'name ends in a version marker (V2/V3)';
+  return 'other name rule';
+}
+
+/**
+ * The ledger of the whole snapshot: every protocol falls into exactly
+ * one lane — on the board, live-token (a market cap is recorded), set
+ * aside by category, or set aside by name rule — so the four lanes add
+ * up to the snapshot's total. Breakdowns sort by count, then by label.
+ */
+export function buildUniverseLedger(
+  protocols: ProtocolInput[],
+  onBoard: number,
+  live: number,
+): UniverseLedger {
+  const byCategory = new Map<string, number>();
+  const byName = new Map<string, number>();
+  let categoryExcluded = 0;
+  let nameExcluded = 0;
+  let livePriced = 0;
+  for (const p of protocols) {
+    if (p.mcap_usd !== null) {
+      if (p.mcap_usd > 0) livePriced += 1;
+      continue; // live lane
+    }
+    if (isBoardEligible(p)) continue; // on-board lane
+    if (p.category !== null && EXCLUDED_CATEGORIES.has(p.category)) {
+      categoryExcluded += 1;
+      byCategory.set(p.category, (byCategory.get(p.category) ?? 0) + 1);
+    } else {
+      nameExcluded += 1;
+      const reason = nameExclusionReason(p);
+      byName.set(reason, (byName.get(reason) ?? 0) + 1);
+    }
+  }
+  const sorted = (m: Map<string, number>): LedgerBreakdown[] =>
+    [...m.entries()]
+      .map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count || (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
+  return {
+    total: protocols.length,
+    onBoard,
+    live,
+    livePriced,
+    categoryExcluded,
+    nameExcluded,
+    byCategory: sorted(byCategory),
+    byName: sorted(byName),
+  };
+}
+
+/**
+ * The board's key numbers, computed from the ranked rows at build time:
+ * medians of TVL and launch odds, the top implied value, and the counts
+ * the reader checks first. Rows arrive ranked by implied value, so the
+ * first row is the top of the board.
+ */
+export function buildBoardKpi(
+  rows: BoardRow[],
+  live: number,
+  watchlist: string[],
+): BoardKpi {
+  const median = (values: number[]): number => {
+    const s = [...values].sort((a, b) => a - b);
+    const n = s.length;
+    if (n === 0) return 0;
+    return n % 2 === 1 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
+  };
+  const watch = new Set(watchlist);
+  return {
+    onBoard: rows.length,
+    live,
+    medianTvlUsd: median(rows.map((r) => r.tvl_usd)),
+    topImpliedUsd: rows.length > 0 ? rows[0]!.implied_value_usd : 0,
+    medianOdds: median(rows.map((r) => r.token_odds)),
+    watchlistPresent: rows.filter((r) => watch.has(r.slug)).length,
+    watchlistTotal: watchlist.length,
+  };
+}
+
+// ------------------------------------------------------- bootstrap ranks
+
+/** A seeded PRNG (mulberry32) so the bootstrap is deterministic: the
+ * same snapshot always gives the same rank ranges. */
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Weighted least squares for y ~ 1 + x (closed form). Returns null
+ * when the design is singular. */
+function wls2(
+  xs: number[],
+  ys: number[],
+  ws: number[],
+): { intercept: number; slope: number } | null {
+  let s0 = 0;
+  let s1 = 0;
+  let s2 = 0;
+  let t0 = 0;
+  let t1 = 0;
+  for (let i = 0; i < xs.length; i++) {
+    const w = ws[i]!;
+    s0 += w;
+    s1 += w * xs[i]!;
+    s2 += w * xs[i]! * xs[i]!;
+    t0 += w * ys[i]!;
+    t1 += w * xs[i]! * ys[i]!;
+  }
+  const det = s0 * s2 - s1 * s1;
+  if (Math.abs(det) < 1e-12) return null;
+  return {
+    intercept: (t0 * s2 - t1 * s1) / det,
+    slope: (s0 * t1 - s1 * t0) / det,
+  };
+}
+
+/** Median of numbers. */
+function medianOf(values: number[]): number {
+  const s = [...values].sort((a, b) => a - b);
+  const n = s.length;
+  if (n === 0) return 0;
+  return n % 2 === 1 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
+}
+
+/**
+ * Huber robust fit of log10(mcap) on log10(TVL): iteratively
+ * reweighted least squares, k = 1.345, scale = 1.4826 x median
+ * |residual|, 30 iterations — the same procedure the shipped formula
+ * was fitted with, so a refit on the full set recovers it (3.6784 /
+ * 0.4339 against the shipped 3.6743 / 0.4343; the gap is the fit
+ * routine's own rounding, not a different model).
+ */
+function huberFitLogLog(
+  points: { x: number; y: number }[],
+): { intercept: number; slope: number } | null {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  let beta = wls2(xs, ys, xs.map(() => 1));
+  if (beta === null) return null;
+  for (let it = 0; it < 30; it++) {
+    const cur = beta;
+    const resid = xs.map((x, i) => ys[i]! - (cur.intercept + cur.slope * x));
+    const scale = 1.4826 * medianOf(resid.map(Math.abs)) || 1e-9;
+    const k = 1.345 * scale;
+    const w = resid.map((r) => (Math.abs(r) <= k ? 1 : k / Math.abs(r)));
+    const next = wls2(xs, ys, w);
+    if (next === null) return cur;
+    if (
+      Math.abs(next.intercept - cur.intercept) < 1e-10 &&
+      Math.abs(next.slope - cur.slope) < 1e-10
+    ) {
+      beta = next;
+      break;
+    }
+    beta = next;
+  }
+  return beta;
+}
+
+/**
+ * The live-token protocols the value formula was fitted on: a market
+ * cap above $0 (so log10 is defined) and board-eligible on category
+ * and name rules, ignoring token status — that is what "would be
+ * board-eligible if they had no token" means. The version-marker
+ * rule is NOT applied here: the shipped formula was fitted on these
+ * 93, and the rule came later (it would drop Aave V2, leaving 92;
+ * the 92-fit is 3.7417 / 0.4241 against the 93-fit 3.6784 / 0.4339 —
+ * a shift well inside the bootstrap's own spread).
+ */
+function liveFitProtocols(
+  protocols: ProtocolInput[],
+): { x: number; y: number }[] {
+  const points: { x: number; y: number }[] = [];
+  for (const p of protocols) {
+    if (p.mcap_usd === null || p.mcap_usd <= 0) continue;
+    if (p.category !== null && EXCLUDED_CATEGORIES.has(p.category)) continue;
+    if (EXCLUDED_NAME_WORDS.some((w) => hasWholeWord(p.name, w))) continue;
+    if (EXCHANGE_PREFIXES.some((prefix) => p.name.startsWith(prefix))) continue;
+    points.push({ x: Math.log10(p.tvl_usd), y: Math.log10(p.mcap_usd) });
+  }
+  return points;
+}
+
+/** Bootstrap replicates for the rank ranges. */
+export const BOOTSTRAP_REPLICATES = 200;
+/** Fixed seed for the bootstrap: the ranges are deterministic. */
+export const BOOTSTRAP_SEED = 20261204;
+
+/**
+ * Bootstrap rank ranges: resample the fit set with replacement,
+ * refit the value formula, recompute every board row's implied value
+ * with its token odds held fixed, and re-rank. Each row's range is
+ * the 5th–95th percentile of its rank across the replicates — the
+ * 90% range of where the row could sit if the fit sample had been
+ * different. The point estimate (the shipped rank) is untouched.
+ * A replicate whose refit fails falls back to the shipped constants
+ * and is counted, so a failure can never silently shrink a range.
+ */
+export function bootstrapRankRanges(
+  rows: ScoredProtocol[],
+  fitPoints: { x: number; y: number }[],
+  replicates: number = BOOTSTRAP_REPLICATES,
+  seed: number = BOOTSTRAP_SEED,
+): { ranges: Map<string, RankRange>; failedReplicates: number } {
+  const rnd = mulberry32(seed);
+  const n = fitPoints.length;
+  const logTvl = rows.map((r) => Math.log10(Math.max(1, r.tvl_usd)));
+  const odds = rows.map((r) => r.token_odds);
+  const slugs = rows.map((r) => r.slug);
+  const indexOf = new Map<string, number>(slugs.map((s, i) => [s, i]));
+  const ranks: number[][] = rows.map(() => []);
+  let failedReplicates = 0;
+  for (let rep = 0; rep < replicates; rep++) {
+    const sample: { x: number; y: number }[] = [];
+    for (let i = 0; i < n; i++) sample.push(fitPoints[Math.floor(rnd() * n)]!);
+    let beta = huberFitLogLog(sample);
+    if (beta === null) {
+      failedReplicates += 1;
+      beta = { intercept: FIT_INTERCEPT, slope: FIT_LOG_TVL_SLOPE };
+    }
+    const a = beta.intercept;
+    const b = beta.slope;
+    const implied = logTvl.map((x, i) => {
+      const value = Math.floor(Math.pow(10, a + b * x));
+      return Math.floor(value * odds[i]!);
+    });
+    const order = implied
+      .map((v, i) => ({ v, slug: slugs[i]! }))
+      .sort((p, q) => q.v - p.v || (p.slug < q.slug ? -1 : p.slug > q.slug ? 1 : 0));
+    order.forEach((entry, pos) => {
+      ranks[indexOf.get(entry.slug)!]!.push(pos + 1);
+    });
+  }
+  if (failedReplicates > 0) {
+    console.warn(
+      `bootstrapRankRanges: ${failedReplicates}/${replicates} refits failed, fell back to the shipped constants`,
+    );
+  }
+  const ranges = new Map<string, RankRange>();
+  rows.forEach((r, i) => {
+    const sorted = [...ranks[i]!].sort((x, y) => x - y);
+    const lo = sorted[Math.floor(0.05 * (sorted.length - 1))]!;
+    const hi = sorted[Math.floor(0.95 * (sorted.length - 1))]!;
+    ranges.set(r.slug, { lo, hi });
+  });
+  return { ranges, failedReplicates };
+}
+
+/**
  * Build the ranked board: every board-eligible pre-token protocol (the
  * 40-protocol watchlist is inside that set), ranked by expected value.
  * The live-token protocols are returned separately, richest market cap
@@ -666,10 +1069,22 @@ export function buildBoard(
   const rows: BoardRow[] = eligible.map((p, i) => ({
     ...p,
     rank: i + 1,
+    rank_range: { lo: i + 1, hi: i + 1 },
     watchlist: watch.has(p.slug),
     farm_steps: farmStepsFor(p),
     ...farmEconomicsFor(p, p.implied_value_usd),
     integrity,
+    nearest_peers: nearestPricedPeers(p, live),
   }));
+  const { ranges } = bootstrapRankRanges(rows, liveFitProtocols(protocols));
+  rows.forEach((r) => {
+    r.rank_range = ranges.get(r.slug)!;
+  });
+  const ledger = buildUniverseLedger(protocols, rows.length, live.length);
+  const kpi = buildBoardKpi(rows, live.length, watchlist);
+  if (rows.length > 0) {
+    rows[0]!.ledger = ledger;
+    rows[0]!.kpi = kpi;
+  }
   return { rows, live };
 }

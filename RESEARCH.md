@@ -93,3 +93,172 @@ expected value $7,050,344 → **$615,213 expected per hour**; net
   by the launch odds) by hours. It is not a promise of $615K per hour:
   if the token never launches, the realised value is $0 and the cost
   and time are still spent. The detail view says so.
+
+## Nearest priced peers + full-758 ledger (peers experiment, merged 04-12)
+
+- **Peers:** each board row shows its 3 nearest live-token protocols —
+  same category first (a different category costs 2 log units, about a
+  100x TVL gap), then closest in log10(TVL); ties break by slug. Only
+  protocols with a market cap above $0 can be peers. 184/207 rows have
+  at least one same-category peer. Worked example — BitFi Basis
+  (implied/TVL 0.033): Solstice 0.04, ZEROBASE CeDeFi 0.31, Bitway Earn
+  36.17 (its $1.2B market cap on a $33.4M TVL shows how wide the peer
+  ratios run — the ratio is a comparison, not a target).
+- **Ledger:** 207 on the board + 144 record a token + 193 set aside by
+  category + 214 set aside by name rule = 758. By category: Liquid
+  Staking 67, Bridge 47, CEX 45, Canonical Bridge 24, Liquid Restaking 7,
+  Restaked BTC 3. By name: token recorded but no market cap 207, name
+  carries "staking" 5, name carries "curator" 2. The partition is by
+  market-cap status first, then category, then name — so the 65
+  token-recorded protocols in excluded categories sit in the category
+  lane, not the name lane (verified by an independent recount).
+- **Data quality, found while building the ledger:** 15 protocols carry
+  a market cap of $0 and one (AUTOfinance) carries −$1 — recorded as
+  "live" by the mcap ≠ null rule but not priced at all. The ledger says
+  so on the strip: 144 record a token, 128 priced by a market cap above
+  $0. The peer pool is 128, not 144. The radar-3 fit and odds do not
+  touch these rows, so the model is unaffected.
+- **Version markers:** the board's rule deliberately applies NO
+  version-marker exclusion (unlike the house watchlist rule): 5 board
+  rows end in V2 (RocketSwap Anubis V2, Royco V2, Aera V2, Bucket
+  Protocol V2, PotatoSwap V2). The ledger's name lane counts only
+  staking/curator words, so it stays consistent with the board's rule.
+
+## KPI strip + noise control (KPI experiment, merged 04-12)
+
+- **KPI strip:** "At a glance" — 207 protocols on this board · 144 already
+  launched a token · median TVL $22.6M · top implied value $7.1M · median
+  launch odds 15.3% · 40/40 watchlist present. Every number is computed
+  at build time in `buildBoardKpi` (median TVL $22,590,871, median odds
+  0.1526 — checked independently); nothing is hardcoded.
+- **Noise control:** a junk term was fitted alongside the value model and
+  rejected by the same 5-fold held-out test (seed 42, n=93). The test was
+  reproduced independently: the re-implementation recovers the shipped
+  baseline exactly (held-out mean log error 0.658, Spearman 0.329 vs the
+  model agent's 0.658/0.332; full-fit coefficients 3.6784/0.4339 vs
+  shipped 3.6743/0.4343). Protocol name length: 0.670 (worse) — rejected.
+  Slug hash (FNV-1a): 0.666 (worse) — rejected. The junk terms never
+  enter the shipped model; only the test result is shown on the
+  dashboard. Script: `noise-test.mjs` (kept in the experiment dir, not
+  shipped).
+
+## Category calibration — TESTED AND REJECTED (research 04-12, not shipped)
+
+- Category terms were tested against the pooled radar-3 value model with
+  the same 5-fold held-out test (seed 42, n=93). Best variant (empirical-
+  Bayes shrunk category intercepts): held-out 0.653 vs baseline 0.658 —
+  paired difference -0.005, 95% CI [-0.025, +0.015], i.e. within noise.
+  Per-category lines (n>=8): 0.691 (worse); per-category slopes: 0.678;
+  EB per-category lines: 0.671. All rejected.
+- Why: 93 protocols across 28 categories (only 4 with n>=8, 11 with
+  n=1); residual SD 0.861 log units vs between-category SD 0.269 — the
+  signal is smaller than the noise on a category mean. In-sample the
+  per-category fit looks better (0.617) but held-out it is worse (0.691)
+  — textbook overfitting. Category already enters the model where the
+  data are strong enough: token odds use the launch rate by (category,
+  age band) over all 758 protocols. Script: catcal-test.mjs (experiment
+  dir); numbers reproduced independently by the main agent.
+
+## Second held-out validation — CONFIRMS the value model (research 04-12)
+
+- The shipped value formula was tested held-out a SECOND, different way
+  (same 93 live-token protocols, same target). Baseline 5-fold CV
+  reproduced exactly: 0.658 (folds 0.569/0.625/0.698/0.662/0.738).
+- Leave-one-category-out CV (5 categories with n>=5, 51 protocols):
+  0.653 overall — paired difference vs 5-fold only +0.009 (SE 0.008).
+  The model predicts a category it has never seen about as well as a
+  random fold. Per category: Lending worst 0.856 (n=15, systematic),
+  RWA best 0.233 (n=9), Dexs 0.697, Yield 0.711, Basis Trading 0.613.
+- Time-based splits: fit old half -> test new half 0.662; fit new ->
+  test old 0.589; tertile splits 0.731/0.751. All within ~1 SE of 0.658.
+- Honest limits: the fitted slope varies by era (0.53 on the oldest
+  protocols, 0.09-0.22 on the newest; shipped 0.4343 is a compromise),
+  and the model is weakest on Lending, the largest live category.
+  Script: heldout2-test.mjs (experiment dir); numbers reproduced
+  independently by the main agent.
+
+## Board eligibility: version markers — 198 rows (research 04-12)
+
+- The house watchlist rule in competition.yaml excludes names that end
+  in a version marker ("a space followed by V2, v2, 2.0 or the like").
+  Applying the same clause to the board removes exactly 9 rows:
+  RocketSwap Anubis V2 (rank 33), Aera V3 (49), Royco V2 (94),
+  Aera V2 (103), BDEX V3 (125), Bucket Protocol V2 (153),
+  CommunityV3 (159), BulbaSwap V3 (161), PotatoSwap V2 (166) — 207
+  becomes 198. Top-5 unchanged (none of the 9 is in the top 5).
+  Two top entries (#2 and #9) both report exactly 198 rows, which is
+  independent confirmation. Aera V2 + Aera V3 are the same protocol
+  listed twice, so this also removes a genuine double-count. The two
+  above-floor cases (RocketSwap Anubis V2 $350M, Aera V3 $165M) are
+  absent from the house watchlist, confirming the rule excludes them.
+- Expanding the board by treating "token recorded, no market cap" as
+  pre-token was tested and REJECTED: 402-412 rows, top-5 all protocols
+  with trading tokens (Aave V3 $29.2M implied, Ethena, Morpho,
+  SparkLend, JustLend) — even a $50M TVL floor does not save it.
+  The 272 no-mcap protocols mostly DO have tokens: mcap is only
+  populated when a gecko_id exists (144/144 with mcap have one), while
+  a symbol alone is recorded for 416/758. "No mcap" != "no token".
+- The "305 farmable" figure in one top title was not reproduced by any
+  clean rule (nearest candidates 298/301/303/309/310) — it most likely
+  counts something other than board rows. Not pursued.
+- The 15 mcap=$0 + 1 mcap=-$1 protocols all carry gecko_id + symbol:
+  dead/delisted tokens, correctly kept in the live lane (ledger: 128
+  of 144 priced above $0).
+- Decision for the morning: apply the V2/V3 exclusion (198 rows) to
+  the entry-4 build if the rebuild verifies cleanly; ledger becomes
+  198+144+193+223 = 758.
+
+## Top-50 research: 192-row rule REJECTED, re-derivation for entry 5 (research 04-12)
+
+- **192-row rule: investigated, not uniquely identifiable — REJECT.**
+  No single clean rule removes exactly 6 rows from the 198-row board
+  (V1/V12: 3; no listed_at: 7; no change_7d: 2; no round TVL floor
+  gives 6; single-chain: 112). At least two different two-clause
+  rules both hit exactly 192 while removing DIFFERENT protocols
+  (any version marker + names starting with a digit; any version
+  marker + age < 30 days), plus half a dozen more. Guessing would
+  remove the wrong six. The 192-row entries also rank BELOW the
+  198-row entries (best 192: rank 33; best 198: rank 2), so row count
+  is not the gap. Board stays 198.
+- **Live re-derivation: feasible, verified exact — ADOPT for entry 5,
+  not entry 4.** The odds table serializes to 4,630 bytes; recomputing
+  all 198 rows from raw fields (TVL, category, listed_at) with the
+  model.ts functions matches the board exactly (198/198, max diff
+  $0). app.js grows ~2–3 KB (headroom 40,565/65,536). Implementation
+  sketch in the top-50 experiment dir. Honest limits: the Huber fit
+  itself is not re-run on the page (only the coefficients), and it is
+  a JS port, not the same file running in two places.
+- **Odds Brier — verified by the main agent with the actual model.ts
+  functions:** in-sample 0.1441, 5-fold CV (held-out, seed 42)
+  **0.1526** (folds 0.1620/0.1516/0.1413/0.1566/0.1513), constant
+  baseline 0.1539. The odds barely beat the constant on held-out
+  squared error — most of their signal is in the ranking (AUC 0.586),
+  not the calibration. The dashboard cites AUC, not Brier; the Brier
+  numbers are recorded here for transparency. (The model agent's
+  earlier "Brier 0.1530" is the same held-out quantity within 0.0004,
+  likely a different fold split.)
+
+## Bootstrap rank ranges + second held-out + limits (v9, research 04-12)
+
+- **Rank ranges:** each row carries the 5th-95th percentile of its rank
+  across 200 bootstrap refits of the value formula (fixed seed
+  20261204, resampling the 93 live-token protocols the shipped formula
+  was fitted on; token odds held fixed). Range width median 13.5, mean
+  18.8, max 80. Examples: rank 1 BitFi Basis 1-4, rank 2 Polymarket
+  1-2, rank 5 OpenTrade 4-7, rank 10 Steakhouse Financial 3-40, rank
+  50 Lagoon 40-81, rank 100 Chain Fusion 96-101, rank 198 SUBFROST
+  197-198. The shipped rank sits inside its own 90% range for 197/198
+  rows; the exception is rank 64 Lulo (range 65-74) — a rank-discreteness
+  effect (Lulo sits just above a dense cluster, so small value
+  perturbations push it below the cluster in most replicates), not a
+  bug. The fit set stays 93: the version-marker rule applies to the
+  board (avoiding double-counted versions), not to the fit data — Aave
+  V2's TVL/mcap point is valid data, and the 92-fit coefficients
+  (3.7417/0.4241) sit well inside the bootstrap's own spread.
+- **Second held-out test (dashboard line):** leave-one-category-out
+  0.653 and fit-old/test-new 0.662, both within noise of the 5-fold
+  0.658 — the numbers were reproduced independently by the main agent
+  (heldout2-test.mjs).
+- **Limits (dashboard line):** typical fitted value off by ~4.6x
+  (10^0.658 = 4.55, from the verified held-out error); weakest on
+  Lending (held-out 0.856); fitted slope varies by era (0.09-0.53).
