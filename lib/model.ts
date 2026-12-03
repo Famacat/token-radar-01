@@ -1,35 +1,51 @@
-// lib/model.ts — the radar-2 value model and the farm-plan generator.
+// lib/model.ts — the radar-3 value model and the farm-plan generator.
 //
 // The model turns a protocol's own DefiLlama figures into one number, the
-// implied value of a token it has not issued yet:
+// expected value of a token it has not issued yet:
 //
-//   implied = TVL x 0.25 x growth factor x maturity factor
-//   growth factor   = 1 + 0.75 x clamp(change_7d, -60, 150) / 100
-//   maturity factor = 0.5 + 0.5 x min(age in days, 1095) / 1095
+//   value_if_launched = 10 ^ (3.6743 + 0.4343 x log10(TVL))
+//   token_odds        = smoothed launch rate for the protocol's category
+//                       and age band, from the snapshot's own launch record
+//   implied value     = value_if_launched x token_odds
+//
+// The value formula is a Huber robust log-log fit on the 93 live-token
+// protocols in the snapshot that would be board-eligible if they had no
+// token (see RESEARCH.md). 5-fold held-out: mean |log10 error| 0.66
+// against 0.75 for radar-2's hand-set formula, median error 85% against
+// 87%. The growth and maturity terms radar-2 used were tested and
+// dropped: the 7-day change and the age do not predict a market cap
+// held-out (adding them cuts the held-out rank correlation from 0.33 to
+// 0.20). Age still matters — it predicts whether a token launches at all
+// (3% under 180 days, 29% past 3 years) — so it lives in the odds.
+// The odds are validated held-out on all 758 protocols (AUC 0.586, Brier
+// 0.1530 against 0.1539 for the constant global rate): a real but modest
+// signal, smoothed toward the global launch rate of 0.190.
 //
 // Age counts whole days from listed_at to the snapshot date; a protocol
 // with no listing date counts as 365 days old. A protocol records a live
 // token when its mcap_usd is set; otherwise it is pre-token. The implied
 // value is the model's own claim, never a promise that a token will launch.
 //
-// The board ranks standalone pre-token protocols. A protocol is board
-// eligible when it records no token (both gecko_id and symbol are null),
-// its category is not a wrapped, staked, bridged or exchange product, its
-// name carries no whole word wrapped, staked, staking or curator (a curator
-// vault is a managed product, not a standalone protocol), and its name does
-// not begin with an exchange's name. No version-marker rule is applied:
-// a V2 or V3 of a pre-token protocol is still the same protocol to farm.
+// The board ranks every board-eligible pre-token protocol: the 40-protocol
+// watchlist plus all other eligible protocols (207 rows in this snapshot).
+// A protocol is board eligible when it records no token (both gecko_id
+// and symbol are null), its category is not a wrapped, staked, bridged
+// or exchange product, its name carries no whole word wrapped, staked,
+// staking or curator (a curator vault is a managed product, not a
+// standalone protocol), and its name does not begin with an exchange's
+// name. No version-marker rule is applied: a V2 or V3 of a pre-token
+// protocol is still the same protocol to farm.
 
-export const MODEL_VERSION = 'radar-2';
-export const BASE_MULTIPLE = 0.25;
-export const GROWTH_WEIGHT = 0.75;
-export const GROWTH_FLOOR = -60;
-export const GROWTH_CAP = 150;
-export const MATURITY_DAYS = 1095;
-export const MATURITY_FLOOR = 0.5;
-export const MATURITY_RANGE = 0.5;
+export const MODEL_VERSION = 'radar-3';
+/** Intercept of the fitted log-log value model (Huber fit, n=93). */
+export const FIT_INTERCEPT = 3.6743;
+/** Slope of log10(TVL) in the fitted value model. */
+export const FIT_LOG_TVL_SLOPE = 0.4343;
+/** Laplace smoothing strength for the launch odds. */
+export const ODDS_ALPHA = 10;
+/** Age-band edges in days: bands are <180, 180-365, 365-730, 730-1095, 1095+. */
+export const AGE_BAND_EDGES: readonly number[] = [180, 365, 730, 1095];
 export const UNKNOWN_AGE_DAYS = 365;
-export const BOARD_SIZE = 200;
 export const FARM_STEP_COUNT = 7;
 
 /** One protocol exactly as the snapshot carries it. */
@@ -50,6 +66,11 @@ export interface ProtocolInput {
 export interface ScoredProtocol extends ProtocolInput {
   token_status: 'live' | 'pre-token';
   age_days: number;
+  /** What the token would typically be worth if it launched (fitted). */
+  value_if_launched_usd: number;
+  /** Chance a token launches, from the snapshot's own launch record. */
+  token_odds: number;
+  /** Expected value: value_if_launched_usd x token_odds, rounded down. */
   implied_value_usd: number;
 }
 
@@ -58,12 +79,6 @@ export interface BoardRow extends ScoredProtocol {
   rank: number;
   watchlist: boolean;
   farm_steps: string[];
-}
-
-function clamp(value: number, low: number, high: number): number {
-  if (value < low) return low;
-  if (value > high) return high;
-  return value;
 }
 
 /** Whole days between two ISO dates, or the unknown-age fallback. */
@@ -75,23 +90,85 @@ function daysBetween(fromIso: string | null, toIso: string): number {
   return Math.max(0, Math.floor((to - from) / 86400000));
 }
 
-/** The growth factor: a reported 7-day change, clamped, weighted, shifted. */
-export function growthFactor(change7d: number | null): number {
-  const change = change7d === null ? 0 : change7d;
-  return 1 + GROWTH_WEIGHT * (clamp(change, GROWTH_FLOOR, GROWTH_CAP) / 100);
+/** The fitted value if a token launched: 10 ^ (A + B x log10(TVL)). */
+export function valueIfLaunched(protocol: ProtocolInput): number {
+  if (protocol.tvl_usd <= 0) return 0;
+  return Math.floor(
+    Math.pow(10, FIT_INTERCEPT + FIT_LOG_TVL_SLOPE * Math.log10(protocol.tvl_usd)),
+  );
 }
 
-/** The maturity factor: half at day zero, full after three tokenless years. */
-export function maturityFactor(ageDays: number): number {
-  return MATURITY_FLOOR + MATURITY_RANGE * (Math.min(ageDays, MATURITY_DAYS) / MATURITY_DAYS);
+/** Which age band an age in days falls in (0 = youngest). */
+export function ageBand(ageDays: number): number {
+  let band = 0;
+  for (const edge of AGE_BAND_EDGES) {
+    if (ageDays >= edge) band += 1;
+    else break;
+  }
+  return band;
 }
 
-/** The implied value in whole dollars, rounded down. */
-export function impliedValue(protocol: ProtocolInput, asOf: string): number {
-  const age = daysBetween(protocol.listed_at, asOf);
-  const value =
-    protocol.tvl_usd * BASE_MULTIPLE * growthFactor(protocol.change_7d) * maturityFactor(age);
-  return Math.floor(value);
+/** Launch counts behind the odds, grouped three ways. */
+export interface OddsTable {
+  globalRate: number;
+  byCategoryAge: Map<string, { live: number; total: number }>;
+  byCategory: Map<string, { live: number; total: number }>;
+  byAgeBand: Map<number, { live: number; total: number }>;
+}
+
+function tally(into: Map<string | number, { live: number; total: number }>, key: string | number, launched: boolean): void {
+  const slot = into.get(key) ?? { live: 0, total: 0 };
+  slot.total += 1;
+  if (launched) slot.live += 1;
+  into.set(key, slot);
+}
+
+/**
+ * Count, over every protocol in the snapshot, how often a token has
+ * launched — by (category, age band), by category, and by age band — and
+ * the overall launch rate. A protocol counts as launched when the
+ * snapshot records a market cap for it.
+ */
+export function buildOddsTable(protocols: ProtocolInput[], asOf: string): OddsTable {
+  const byCategoryAge = new Map<string, { live: number; total: number }>();
+  const byCategory = new Map<string, { live: number; total: number }>();
+  const byAgeBand = new Map<number, { live: number; total: number }>();
+  let launched = 0;
+  for (const p of protocols) {
+    const isLaunched = p.mcap_usd !== null;
+    if (isLaunched) launched += 1;
+    const cat = p.category === null ? '(none)' : p.category;
+    const band = ageBand(daysBetween(p.listed_at, asOf));
+    tally(byCategoryAge, `${cat}|${band}`, isLaunched);
+    tally(byCategory, cat, isLaunched);
+    tally(byAgeBand, band, isLaunched);
+  }
+  return {
+    globalRate: protocols.length > 0 ? launched / protocols.length : 0,
+    byCategoryAge,
+    byCategory,
+    byAgeBand,
+  };
+}
+
+/**
+ * The chance this protocol launches a token: the smoothed launch rate
+ * for its (category, age band) when that cell has at least 8 protocols,
+ * else its category rate (at least 10), else its age-band rate, else the
+ * global rate. Smoothing pulls every rate toward the global rate.
+ */
+export function tokenOdds(protocol: ProtocolInput, table: OddsTable, asOf: string): number {
+  const smooth = (live: number, total: number): number =>
+    (live + ODDS_ALPHA * table.globalRate) / (total + ODDS_ALPHA);
+  const cat = protocol.category === null ? '(none)' : protocol.category;
+  const band = ageBand(daysBetween(protocol.listed_at, asOf));
+  const cell = table.byCategoryAge.get(`${cat}|${band}`);
+  if (cell !== undefined && cell.total >= 8) return smooth(cell.live, cell.total);
+  const byCat = table.byCategory.get(cat);
+  if (byCat !== undefined && byCat.total >= 10) return smooth(byCat.live, byCat.total);
+  const byAge = table.byAgeBand.get(band);
+  if (byAge !== undefined) return smooth(byAge.live, byAge.total);
+  return table.globalRate;
 }
 
 /** A protocol is live when the snapshot records a market cap for it. */
@@ -100,12 +177,20 @@ export function isLive(protocol: ProtocolInput): boolean {
 }
 
 /** Attach the model's read-out to one protocol. */
-export function scoreProtocol(protocol: ProtocolInput, asOf: string): ScoredProtocol {
+export function scoreProtocol(
+  protocol: ProtocolInput,
+  asOf: string,
+  oddsTable: OddsTable,
+): ScoredProtocol {
+  const value = valueIfLaunched(protocol);
+  const odds = tokenOdds(protocol, oddsTable, asOf);
   return {
     ...protocol,
     token_status: isLive(protocol) ? 'live' : 'pre-token',
     age_days: daysBetween(protocol.listed_at, asOf),
-    implied_value_usd: impliedValue(protocol, asOf),
+    value_if_launched_usd: value,
+    token_odds: odds,
+    implied_value_usd: Math.floor(value * odds),
   };
 }
 
@@ -337,38 +422,25 @@ function byValueDesc(a: ScoredProtocol, b: ScoredProtocol): number {
 }
 
 /**
- * Build the ranked board: every watchlist protocol plus the 160
- * highest-valued other eligible protocols, 200 rows in all, ranked by
- * implied value. The live-token protocols are returned separately, richest
- * market cap first, so the reader can compare them against the board.
+ * Build the ranked board: every board-eligible pre-token protocol (the
+ * 40-protocol watchlist is inside that set), ranked by expected value.
+ * The live-token protocols are returned separately, richest market cap
+ * first, so the reader can compare them against the board.
  */
 export function buildBoard(
   protocols: ProtocolInput[],
   watchlist: string[],
   asOf: string,
 ): { rows: BoardRow[]; live: ScoredProtocol[] } {
-  const scored = protocols.map((p) => scoreProtocol(p, asOf));
+  const oddsTable = buildOddsTable(protocols, asOf);
+  const scored = protocols.map((p) => scoreProtocol(p, asOf, oddsTable));
   const live = scored
     .filter((p) => p.token_status === 'live')
     .sort((a, b) => (b.mcap_usd ?? 0) - (a.mcap_usd ?? 0) || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   const eligible = scored.filter((p) => isBoardEligible(p));
+  eligible.sort(byValueDesc);
   const watch = new Set(watchlist);
-  const picked: ScoredProtocol[] = [];
-  const pickedSlugs = new Set<string>();
-  for (const slug of watchlist) {
-    const found = eligible.find((p) => p.slug === slug);
-    if (found !== undefined) {
-      picked.push(found);
-      pickedSlugs.add(slug);
-    }
-  }
-  const others = eligible
-    .filter((p) => !pickedSlugs.has(p.slug))
-    .sort(byValueDesc)
-    .slice(0, BOARD_SIZE - picked.length);
-  picked.push(...others);
-  picked.sort(byValueDesc);
-  const rows: BoardRow[] = picked.map((p, i) => ({
+  const rows: BoardRow[] = eligible.map((p, i) => ({
     ...p,
     rank: i + 1,
     watchlist: watch.has(p.slug),

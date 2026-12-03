@@ -1,6 +1,6 @@
 // app.js — the token radar dashboard.
 //
-// Renders window.RADAR (written by main.ts into data.js): the 200-row
+// Renders window.RADAR (written by main.ts into data.js): the 207-row
 // board, the live-token list for comparison, and a detail view with the
 // 7-step farm plan for every protocol. Filters and the open detail live in
 // the page address, so any view can be opened directly.
@@ -257,6 +257,7 @@
     body.innerHTML = rows.map(function (r) {
       var change = r.change_7d;
       var changeClass = change === null ? '' : change < 0 ? 'neg' : 'pos';
+      var oddsText = (r.token_odds === null || r.token_odds === undefined) ? '—' : (r.token_odds * 100).toFixed(1) + '%';
       var chains = r.chains.slice(0, 3).join(', ') + (r.chains.length > 3 ? ' +' + (r.chains.length - 3) : '');
       return '<tr data-slug="' + esc(r.slug) + '">' +
         '<td class="rank">' + r.rank + '</td>' +
@@ -265,6 +266,7 @@
         '<td>' + esc(chains) + '</td>' +
         '<td class="num">' + fmtUsd(r.tvl_usd) + '</td>' +
         '<td class="num ' + changeClass + '">' + fmtPct(change) + '</td>' +
+        '<td class="num">' + oddsText + '</td>' +
         '<td class="num"><b>' + fmtUsd(r.implied_value_usd) + '</b></td></tr>';
     }).join('');
     document.getElementById('count').textContent =
@@ -300,10 +302,14 @@
     var change = row.change_7d;
     var changeText = change === null ? 'not reported' : fmtPct(change);
     var chainsShown = row.chains.slice(0, 4).join(', ') + (row.chains.length > 4 ? ' +' + (row.chains.length - 4) + ' more' : '');
+    var oddsText = (row.token_odds === null || row.token_odds === undefined) ? 'not estimated' : (row.token_odds * 100).toFixed(1) + '%';
+    var valueText = (row.value_if_launched_usd === null || row.value_if_launched_usd === undefined) ? '—' : fmtUsd(row.value_if_launched_usd);
     document.getElementById('dBody').innerHTML =
       '<div class="metrics">' +
       '<div class="metric"><span>Rank</span><b>#' + row.rank + '</b></div>' +
       '<div class="metric"><span>Implied value</span><b>' + fmtUsd(row.implied_value_usd) + '</b></div>' +
+      '<div class="metric"><span>Value if token launches</span><b>' + valueText + '</b></div>' +
+      '<div class="metric"><span>Token launch odds</span><b>' + oddsText + '</b></div>' +
       '<div class="metric"><span>TVL</span><b>' + fmtUsd(row.tvl_usd) + '</b></div>' +
       '<div class="metric"><span>7-day change</span><b>' + changeText + '</b></div>' +
       '<div class="metric"><span>Category</span><b>' + esc(row.category === null ? '—' : row.category) + '</b></div>' +
@@ -313,7 +319,7 @@
       '</div>' +
       '<h3>Farm plan — 7 steps' + (row.watchlist ? ' · on the watchlist' : '') + '</h3>' +
       '<ol class="steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
-      '<p class="note">Implied value = TVL × 0.25 × growth × maturity (radar-2). A model, not a promise: a token may never launch, and farming costs real gas.</p>';
+      '<p class="note">Implied value = value if token launches &times; token launch odds (radar-3). The value is fitted from the 93 live-token protocols in the snapshot that would be board-eligible if they had no token; the odds are the smoothed launch rate for this protocol&rsquo;s category and age band. A model, not a promise: a token may never launch, and farming costs real gas.</p>';
     var dlg = document.getElementById('detail');
     if (!dlg.open) dlg.showModal();
   }

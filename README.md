@@ -9,24 +9,39 @@ protocol, works out which ones still record no token, and ranks them by
 what their launch would be worth — then shows the board as a web
 dashboard with a detail view and a farm plan for each protocol.
 
-## The model (radar-2)
+## The model (radar-3)
 
-For each protocol the implied value is:
+For each protocol the implied value is an expected value:
 
 ```
-implied = TVL x 0.25 x growth factor x maturity factor
-growth factor   = 1 + 0.75 x clamp(change_7d, -60, 150) / 100
-maturity factor = 0.5 + 0.5 x min(age in days, 1095) / 1095
+value_if_launched = 10 ^ (3.6743 + 0.4343 x log10(TVL))
+token_odds        = smoothed launch rate for the protocol's category
+                    and age band, from the snapshot's own launch record
+implied value     = value_if_launched x token_odds
 ```
+
+The value formula is fitted, not hand-set: a Huber robust log-log
+regression on the 93 live-token protocols in the snapshot that would be
+board-eligible if they had no token. 5-fold held-out: mean |log10 error|
+0.66, against 0.75 for the old hand-set formula (TVL x 0.25 x growth x
+maturity). The growth and maturity terms were tested and dropped — the
+7-day change and the age do not predict a market cap held-out. Age still
+matters: it predicts whether a token launches at all (3% under 180 days,
+29% past 3 years), so it feeds the odds. The odds are Laplace-smoothed
+(alpha 10) launch rates by (category, age band), falling back to the
+category rate, then the age-band rate, then the global rate 0.190
+(144 of 758 protocols have launched); held-out AUC 0.586, Brier 0.1530
+against 0.1539 for the constant global rate — a real but modest signal.
+Full fit notes, tables and limits: RESEARCH.md.
 
 Age counts from the listing date to the snapshot date; an unknown listing
 date counts as 365 days. A protocol is live-token when the snapshot
 records a market cap for it; otherwise it is pre-token. The board holds
-200 rows: the 40-protocol watchlist plus the 160 highest-valued other
-eligible protocols. A protocol is board-eligible when it records no token
-and is not a wrapped, staked, bridged, managed-curator or exchange-house
-product (judged by category and name pattern, never by a list of slugs).
-The live-token protocols are listed separately
+207 rows: every board-eligible pre-token protocol, including the
+40-protocol watchlist. A protocol is board-eligible when it records no
+token and is not a wrapped, staked, bridged, managed-curator or
+exchange-house product (judged by category and name pattern, never by a
+list of slugs). The live-token protocols are listed separately
 for comparison. An implied value is the model's own claim, never a
 promise that a token will launch.
 
