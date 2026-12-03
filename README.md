@@ -51,6 +51,28 @@ step names its cost in dollars and its time. Gas differs by chain and the
 first and weekly actions differ by protocol category; no protocol name is
 hardcoded into any step.
 
+## Integrity strip and the farm verdict
+
+The dashboard shows a data-integrity strip under the model explanation:
+checks computed from the snapshot at build time — protocols checked,
+TVL above $0, duplicate slugs, protocols below the $50M floor the
+snapshot metadata states, missing listing dates (counted as 365 days),
+market caps without a token id, token ids without a market cap, extreme
+7-day changes, watchlist coverage, rows on the board. Checks that find a
+real anomaly are flagged in red, not hidden: 439 protocols fall below the
+stated $50M floor, 14 carry a gecko_id but no market cap, and one
+protocol (Shift DeFi) moved +4448.5% in 7 days. See RESEARCH.md for the
+full notes.
+
+Each row also carries the farm plan's economics, computed from the same
+numbers the steps state (never by parsing the step text): total cost is
+the $3 bridge fee plus one gas payment per transaction — 29 in all over
+26 weeks of weekly farming — and total time is 11.46 hours. The farm
+verdict is the expected value per hour of farming (implied value divided
+by total hours) and the net after cost; the board has a sortable Per hour
+column and the detail view shows the verdict. The position size
+($20-$500) is not a cost — the deposit comes back.
+
 ## Run it
 
 ```

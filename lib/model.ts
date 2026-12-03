@@ -79,6 +79,25 @@ export interface BoardRow extends ScoredProtocol {
   rank: number;
   watchlist: boolean;
   farm_steps: string[];
+  /** Total out-of-pocket farm cost, dollars (see farmEconomicsFor). */
+  farm_total_cost_usd: number;
+  /** Total farm time, hours, over FARM_WEEKS weeks (see farmEconomicsFor). */
+  farm_total_hours: number;
+  /** Expected value per hour of farming: implied_value_usd / farm_total_hours. */
+  value_per_hour_usd: number;
+  /** Expected value minus the farm cost. */
+  farm_net_usd: number;
+  /** The snapshot's integrity report (same object on every row). */
+  integrity: IntegrityCheck[];
+}
+
+/** One data-quality check over the snapshot, for the integrity strip. */
+export interface IntegrityCheck {
+  check: string;
+  /** True when the data is as the model assumes it; false names a real anomaly. */
+  passed: boolean;
+  /** The strip fragment, with the real numbers in it. */
+  detail: string;
 }
 
 /** Whole days between two ISO dates, or the unknown-age fallback. */
@@ -372,6 +391,130 @@ export function farmStepsFor(protocol: ProtocolInput): string[] {
   ];
 }
 
+// ------------------------------------------------------- farm economics
+
+/**
+ * How long the farm plan runs: 26 weeks (6 months), the plan's own
+ * unwind horizon (step 6: "if no token appears after 6-12 months,
+ * unwind the position"). The weekly steps (repeat, track) recur for
+ * this many weeks; the other steps happen once.
+ */
+export const FARM_WEEKS = 26;
+/** Minutes the steps state, in step order: 20, 22.5 (15-30), 15, 12.5 a week (10-15), 15, 30, 10 a week. */
+export const FARM_STEP_MINUTES: readonly number[] = [20, 22.5, 15, 12.5, 15, 30, 10];
+/** Dollars step 2 states for bridge and gas fees: $3, the midpoint of $1-$5. */
+export const FARM_BRIDGE_FEES_USD = 3;
+
+/**
+ * Midpoint of one transaction's gas cost on each chain, in dollars — the
+ * midpoint of the same range GAS_TABLE prints in the steps (Ethereum
+ * $2.00-$8.00 -> $5.00, Base $0.05-$0.20 -> $0.125, and so on). Kept as
+ * its own table so the economics are computed from numbers, never by
+ * parsing the step text.
+ */
+const GAS_COST_USD: Record<string, number> = {
+  Ethereum: 5,
+  'Binance Smart Chain': 0.2,
+  BSC: 0.2,
+  Arbitrum: 0.25,
+  Optimism: 0.25,
+  Base: 0.125,
+  Polygon: 0.06,
+  Avalanche: 0.4,
+  Solana: 0.03,
+  Tron: 1,
+  Gnosis: 0.125,
+  Fantom: 0.125,
+  Cronos: 0.125,
+  Kava: 0.125,
+  Celo: 0.06,
+  Aptos: 0.03,
+  Sui: 0.03,
+  Near: 0.03,
+  'zkSync Era': 0.4,
+  Linea: 0.25,
+  Scroll: 0.25,
+  Mantle: 0.125,
+  Blast: 0.125,
+  Mode: 0.125,
+  Fraxtal: 0.125,
+  Berachain: 0.175,
+  Sonic: 0.125,
+  Sei: 0.06,
+  Hyperliquid: 0.055,
+  Cosmos: 0.03,
+  Osmosis: 0.03,
+  Injective: 0.03,
+  Starknet: 0.3,
+  zkSync: 0.4,
+  PolygonZkEVM: 0.25,
+  ArbitrumNova: 0.06,
+  Metis: 0.125,
+  Moonbeam: 0.125,
+  Moonriver: 0.125,
+  Harmony: 0.03,
+  Waves: 0.03,
+  Terra: 0.03,
+  Algorand: 0.015,
+  Cardano: 0.2,
+  Bitcoin: 3,
+  EthereumClassic: 0.125,
+  Dogechain: 0.06,
+  Aurora: 0.06,
+  Evmos: 0.03,
+  Telos: 0.03,
+  Wanchain: 0.06,
+  Velas: 0.03,
+  Klaytn: 0.06,
+  ThunderCore: 0.03,
+  Boba: 0.125,
+  Palm: 0.06,
+  Canto: 0.03,
+  Kujira: 0.03,
+  Ton: 0.125,
+  Rootstock: 0.125,
+  ZetaChain: 0.125,
+  Manta: 0.125,
+  Xai: 0.06,
+};
+const GAS_COST_DEFAULT = 0.3;
+
+/** The gas midpoint for a chain, or the default when the chain is unlisted. */
+export function gasCostFor(chain: string): number {
+  return GAS_COST_USD[chain] ?? GAS_COST_DEFAULT;
+}
+
+/**
+ * The farm plan's economics for one protocol, from the same numbers the
+ * steps state. Cost: step 2's $3 bridge and gas fees plus one gas payment
+ * for each transaction — steps 3, 5 and 6 once, step 4 once a week for
+ * FARM_WEEKS weeks (29 gas payments in all); the position size ($20-$500)
+ * is not a cost, the deposit comes back. Time: the one-off steps once
+ * plus the two weekly steps for FARM_WEEKS weeks. The verdict is the
+ * expected value per hour of farming; the net is the expected value
+ * minus the farm cost.
+ */
+export function farmEconomicsFor(
+  protocol: ProtocolInput,
+  impliedValueUsd: number,
+): { farm_total_cost_usd: number; farm_total_hours: number; value_per_hour_usd: number; farm_net_usd: number } {
+  const chain = protocol.chains.length > 0 ? protocol.chains[0]! : '';
+  const gas = gasCostFor(chain);
+  const gasTx = 3 + FARM_WEEKS; // steps 3, 5, 6 once; step 4 weekly
+  const cost = FARM_BRIDGE_FEES_USD + gas * gasTx;
+  const minutesOnce =
+    FARM_STEP_MINUTES[0]! + FARM_STEP_MINUTES[1]! + FARM_STEP_MINUTES[2]! + FARM_STEP_MINUTES[4]! + FARM_STEP_MINUTES[5]!;
+  const minutesWeekly = FARM_STEP_MINUTES[3]! + FARM_STEP_MINUTES[6]!;
+  const hours = Math.round(((minutesOnce + minutesWeekly * FARM_WEEKS) / 60) * 100) / 100;
+  const costRounded = Math.round(cost * 100) / 100;
+  return {
+    farm_total_cost_usd: costRounded,
+    farm_total_hours: hours,
+    value_per_hour_usd: Math.floor(impliedValueUsd / hours),
+    farm_net_usd: Math.round((impliedValueUsd - costRounded) * 100) / 100,
+  };
+}
+
 // ------------------------------------------------------------------ board
 
 /** Categories that mark a wrapped, staked, bridged or exchange product. */
@@ -422,6 +565,85 @@ function byValueDesc(a: ScoredProtocol, b: ScoredProtocol): number {
 }
 
 /**
+ * The integrity strip: data-quality checks computed from the snapshot at
+ * build time, never hardcoded. A check "passes" when the data is as the
+ * model assumes it; a failed check names a real anomaly for the reader —
+ * the strip shows it, it does not hide it. The report is attached to
+ * every board row because main.ts passes rows through unchanged; the
+ * dashboard reads it from the first row. The $50M floor is the floor the
+ * snapshot metadata itself states (floor_usd); 439 protocols fall below
+ * it, which the strip says plainly (see RESEARCH.md).
+ */
+export const SNAPSHOT_FLOOR_USD = 50_000_000;
+
+export function buildIntegrity(
+  protocols: ProtocolInput[],
+  watchlist: string[],
+  boardRows: number,
+): IntegrityCheck[] {
+  const total = protocols.length;
+  const slugs = new Set<string>();
+  let duplicates = 0;
+  let tvlPositive = 0;
+  let belowFloor = 0;
+  let missingListedAt = 0;
+  let mcapNoTokenId = 0;
+  let geckoNoMcap = 0;
+  let extremeChange = 0;
+  let extremeDetail = '';
+  for (const p of protocols) {
+    if (slugs.has(p.slug)) duplicates += 1;
+    else slugs.add(p.slug);
+    if (p.tvl_usd > 0) tvlPositive += 1;
+    if (p.tvl_usd < SNAPSHOT_FLOOR_USD) belowFloor += 1;
+    if (p.listed_at === null) missingListedAt += 1;
+    if (p.mcap_usd !== null && p.gecko_id === null && p.symbol === null) mcapNoTokenId += 1;
+    if (p.mcap_usd === null && p.gecko_id !== null) geckoNoMcap += 1;
+    if (p.change_7d !== null && Math.abs(p.change_7d) > 1000) {
+      extremeChange += 1;
+      extremeDetail = `${extremeChange} protocol at ${p.change_7d > 0 ? '+' : ''}${p.change_7d.toFixed(1)}% in 7 days (${p.name})`;
+    }
+  }
+  const watchPresent = watchlist.filter((w) => slugs.has(w)).length;
+  return [
+    { check: 'protocols', passed: true, detail: `${total} protocols checked` },
+    { check: 'tvl_positive', passed: tvlPositive === total, detail: `${tvlPositive}/${total} with TVL above $0` },
+    { check: 'duplicate_slugs', passed: duplicates === 0, detail: `${duplicates} duplicate slugs` },
+    {
+      check: 'below_floor',
+      passed: belowFloor === 0,
+      detail: `${belowFloor} below the $50M floor in the snapshot metadata`,
+    },
+    {
+      check: 'missing_listed_at',
+      passed: true,
+      detail: `${missingListedAt} missing listed_at (treated as 365 days)`,
+    },
+    {
+      check: 'mcap_no_token_id',
+      passed: mcapNoTokenId === 0,
+      detail: `${mcapNoTokenId} with a market cap but no token id`,
+    },
+    {
+      check: 'gecko_no_mcap',
+      passed: geckoNoMcap === 0,
+      detail: `${geckoNoMcap} carry a gecko_id but no market cap`,
+    },
+    {
+      check: 'extreme_change',
+      passed: extremeChange === 0,
+      detail: extremeChange === 0 ? 'no 7-day change beyond ±1000%' : extremeDetail,
+    },
+    {
+      check: 'watchlist',
+      passed: watchPresent === watchlist.length,
+      detail: `${watchPresent}/${watchlist.length} watchlist present`,
+    },
+    { check: 'board_rows', passed: true, detail: `${boardRows} rows on the board` },
+  ];
+}
+
+/**
  * Build the ranked board: every board-eligible pre-token protocol (the
  * 40-protocol watchlist is inside that set), ranked by expected value.
  * The live-token protocols are returned separately, richest market cap
@@ -440,11 +662,14 @@ export function buildBoard(
   const eligible = scored.filter((p) => isBoardEligible(p));
   eligible.sort(byValueDesc);
   const watch = new Set(watchlist);
+  const integrity = buildIntegrity(protocols, watchlist, eligible.length);
   const rows: BoardRow[] = eligible.map((p, i) => ({
     ...p,
     rank: i + 1,
     watchlist: watch.has(p.slug),
     farm_steps: farmStepsFor(p),
+    ...farmEconomicsFor(p, p.implied_value_usd),
+    integrity,
   }));
   return { rows, live };
 }

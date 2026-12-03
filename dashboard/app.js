@@ -196,6 +196,11 @@
     return '$' + Math.round(n);
   }
 
+  function fmtMoney(n) {
+    if (n === null || n === undefined) return '—';
+    return '$' + n.toFixed(2);
+  }
+
   function fmtPct(v) {
     if (v === null || v === undefined) return '—';
     return (v > 0 ? '+' : '') + v.toFixed(1) + '%';
@@ -267,7 +272,8 @@
         '<td class="num">' + fmtUsd(r.tvl_usd) + '</td>' +
         '<td class="num ' + changeClass + '">' + fmtPct(change) + '</td>' +
         '<td class="num">' + oddsText + '</td>' +
-        '<td class="num"><b>' + fmtUsd(r.implied_value_usd) + '</b></td></tr>';
+        '<td class="num"><b>' + fmtUsd(r.implied_value_usd) + '</b></td>' +
+        '<td class="num">' + (r.value_per_hour_usd === null || r.value_per_hour_usd === undefined ? '—' : fmtUsd(r.value_per_hour_usd)) + '</td></tr>';
     }).join('');
     document.getElementById('count').textContent =
       rows.length + ' of ' + ROWS.length + ' protocols shown' +
@@ -281,6 +287,14 @@
       h.classList.toggle('sorted', sorted);
       h.textContent = h.textContent.replace(/ [▲▼]$/, '') + (sorted ? (state.dir === 'asc' ? ' ▲' : ' ▼') : '');
     }
+  }
+
+  function renderIntegrity() {
+    var el = document.getElementById('integrity');
+    if (!ROWS.length || !ROWS[0].integrity || !ROWS[0].integrity.length) { el.textContent = ''; return; }
+    el.innerHTML = '<b>Data integrity — </b>' + ROWS[0].integrity.map(function (c) {
+      return '<span class="' + (c.passed ? 'ok' : 'flag') + '">' + esc(c.detail) + '</span>';
+    }).join(' · ');
   }
 
   function renderLive() {
@@ -304,6 +318,12 @@
     var chainsShown = row.chains.slice(0, 4).join(', ') + (row.chains.length > 4 ? ' +' + (row.chains.length - 4) + ' more' : '');
     var oddsText = (row.token_odds === null || row.token_odds === undefined) ? 'not estimated' : (row.token_odds * 100).toFixed(1) + '%';
     var valueText = (row.value_if_launched_usd === null || row.value_if_launched_usd === undefined) ? '—' : fmtUsd(row.value_if_launched_usd);
+    var verdict = '';
+    if (row.value_per_hour_usd !== null && row.value_per_hour_usd !== undefined) {
+      verdict = '<div class="verdict"><b>Farm verdict: ' + fmtUsd(row.value_per_hour_usd) + ' expected per hour</b> · ' +
+        fmtMoney(row.farm_total_cost_usd) + ' total cost · ' + row.farm_total_hours + ' hours total · net ' + fmtUsd(row.farm_net_usd) + ' after cost' +
+        '<span>Over 26 weeks of weekly farming (steps 4 and 7); the position size is not a cost — the deposit comes back.</span></div>';
+    }
     document.getElementById('dBody').innerHTML =
       '<div class="metrics">' +
       '<div class="metric"><span>Rank</span><b>#' + row.rank + '</b></div>' +
@@ -317,6 +337,7 @@
       '<div class="metric"><span>Token status</span><b>' + (row.token_status === 'live' ? 'Live token' : 'Pre-token') + '</b></div>' +
       '<div class="metric"><span>Tokenless age</span><b>' + row.age_days + ' days</b></div>' +
       '</div>' +
+      verdict +
       '<h3>Farm plan — 7 steps' + (row.watchlist ? ' · on the watchlist' : '') + '</h3>' +
       '<ol class="steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
       '<p class="note">Implied value = value if token launches &times; token launch odds (radar-3). The value is fitted from the 93 live-token protocols in the snapshot that would be board-eligible if they had no token; the odds are the smoothed launch rate for this protocol&rsquo;s category and age band. A model, not a promise: a token may never launch, and farming costs real gas.</p>';
@@ -357,6 +378,7 @@
     fillOptions();
     syncControls();
     render();
+    renderIntegrity();
     renderLive();
     document.getElementById('q').addEventListener('input', function (e) {
       state.q = e.target.value; stateToHash(state, true); render();

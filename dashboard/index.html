@@ -12,6 +12,7 @@
     <h1>Token Radar</h1>
     <p class="tag">Which protocol without a token would its launch be worth most? 207 pre-token protocols, ranked by implied value.</p>
     <p class="model">How the value is worked out: implied value = value if a token launches &times; token launch odds. The value is fitted, not hand-set: log10(market cap) = 3.6743 + 0.4343 &times; log10(TVL), a Huber robust fit on the 93 live-token protocols in the snapshot that would be board-eligible if they had no token — 5-fold held-out mean log error 0.66, against 0.75 for the old hand-set formula. The odds are the smoothed launch rate for the protocol&rsquo;s category and age band, from the snapshot&rsquo;s own launch record (144 of 758 protocols have launched; held-out AUC 0.59). The 7-day change and the age do not predict a market cap held-out, so they are not in the value formula; age still feeds the odds. The formula uses only the snapshot&rsquo;s own figures — no protocol name is ever hardcoded.</p>
+    <p id="integrity" class="integrity"></p>
     <p class="warn">An implied value is a model, not a promise. A high rank does not mean a token will launch, and farming costs real money: every step below names its cost and its time.</p>
   </div>
 </header>
@@ -37,6 +38,7 @@
           <th data-sort="change_7d" scope="col" class="num">7d</th>
           <th data-sort="token_odds" scope="col" class="num">Token odds</th>
           <th data-sort="implied_value_usd" scope="col" class="num">Implied value</th>
+          <th data-sort="value_per_hour_usd" scope="col" class="num">Per hour</th>
         </tr>
       </thead>
       <tbody id="rows"></tbody>

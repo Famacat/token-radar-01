@@ -16,12 +16,17 @@ body {
   color: var(--ink);
   font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
 .top { background: var(--surface); border-bottom: 1px solid var(--border); padding: 28px 0 20px; }
 .top h1 { margin: 0 0 6px; font-size: 32px; letter-spacing: -0.5px; }
 .top h1::after { content: " — pre-token radar"; color: var(--accent); font-size: 18px; font-weight: 600; }
 .tag { margin: 0 0 10px; font-size: 17px; }
 .model { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.integrity { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.integrity:empty { display: none; }
+.integrity b { color: var(--ink); }
+.integrity .ok { color: var(--muted); }
+.integrity .flag { color: var(--neg); font-weight: 600; }
 .warn { margin: 0; color: var(--accent); font-size: 14px; }
 main { padding: 18px 0 40px; }
 .controls {
@@ -48,7 +53,7 @@ main { padding: 18px 0 40px; }
 .count { display: inline-block; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 5px 10px; margin: 4px 0 10px; font-size: 14px; }
 .tablebox { overflow: auto; max-height: min(72vh, 760px); border: 1px solid var(--border); border-radius: 10px; }
 table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 14px; font-variant-numeric: tabular-nums; }
-th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.4px; background: var(--surface); }
 thead th { position: sticky; top: 0; z-index: 2; border-bottom: 2px solid var(--border); }
 th[data-sort] { cursor: pointer; user-select: none; }
@@ -86,6 +91,8 @@ td.pos { color: var(--accent); }
 #dBody .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
 #dBody .metric span { display: block; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
 #dBody .metric b { font-size: 17px; }
+#dBody .verdict { margin: 0 0 4px; padding: 12px 14px; background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; font-size: 15px; }
+#dBody .verdict span { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
 #dBody h3 { margin: 18px 0 12px; font-size: 17px; padding: 9px 12px; background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; }
 #dBody ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 #dBody ol.steps li { counter-increment: step; position: relative; margin-bottom: 10px; padding: 12px 14px 12px 50px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; line-height: 1.6; }
