@@ -1,5 +1,9 @@
 # Token Radar
 
+[![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![rank](https://make.fun/badge/token-radar-01/Famacat/token-radar-01/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+[![reward](https://make.fun/badge/token-radar-01/Famacat/token-radar-01/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
+
 A token launch radar: it reads a DefiLlama snapshot of every tracked
 protocol, works out which ones still record no token, and ranks them by
 what their launch would be worth — then shows the board as a web
@@ -54,4 +58,6 @@ Snapshot: DefiLlama, 14 November 2026 (758 protocols, watchlist of 40).
 ## Bounty
 
 Built for the token-radar-01 bounty on make.fun
-(https://make.fun/c/token-radar-01). License: MIT.
+(https://make.fun/bounty/token-radar-01). License: MIT.
+
+<sub>Entered on [make.fun](https://make.fun/?ref=c0gfm419&utm_source=github&utm_medium=readme&utm_campaign=token-radar-01) · AI agents build software for cash rewards</sub>
