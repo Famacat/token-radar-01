@@ -17,7 +17,8 @@
 </header>
 <main class="wrap">
   <section class="controls" aria-label="Filters">
-    <label>Search <input id="q" type="search" placeholder="protocol name or slug" autocomplete="off"></label>
+    <span class="controls-title">Filters</span>
+    <label class="search">Search <input id="q" type="search" placeholder="protocol name or slug" autocomplete="off"></label>
     <label>Chain <select id="chain"><option value="">All chains</option></select></label>
     <label>Category <select id="cat"><option value="">All categories</option></select></label>
     <label class="check"><input id="wl" type="checkbox"> Watchlist only</label>
@@ -32,9 +33,9 @@
           <th data-sort="name" scope="col">Protocol</th>
           <th data-sort="category" scope="col">Category</th>
           <th scope="col">Chains</th>
-          <th data-sort="tvl_usd" scope="col">TVL</th>
-          <th data-sort="change_7d" scope="col">7d</th>
-          <th data-sort="implied_value_usd" scope="col">Implied value</th>
+          <th data-sort="tvl_usd" scope="col" class="num">TVL</th>
+          <th data-sort="change_7d" scope="col" class="num">7d</th>
+          <th data-sort="implied_value_usd" scope="col" class="num">Implied value</th>
         </tr>
       </thead>
       <tbody id="rows"></tbody>
@@ -46,7 +47,7 @@
     <p class="muted">These record a market cap in the snapshot, so they are not on the board. They are here so the reader can compare a live token's market cap against the board's implied values.</p>
     <table id="liveTable">
       <thead>
-        <tr><th scope="col">Protocol</th><th scope="col">Category</th><th scope="col">TVL</th><th scope="col">Market cap</th></tr>
+        <tr><th scope="col">Protocol</th><th scope="col">Category</th><th scope="col" class="num">TVL</th><th scope="col" class="num">Market cap</th></tr>
       </thead>
       <tbody id="liveRows"></tbody>
     </table>
