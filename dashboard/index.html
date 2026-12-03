@@ -1,14 +1,67 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: pre-token protocols ranked by implied value</title>
+<title>Token Radar — pre-token protocols ranked by implied value</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
-<main id="board" tabindex="-1" aria-busy="true"></main>
+<header class="top">
+  <div class="wrap">
+    <h1>Token Radar</h1>
+    <p class="tag">Which protocol without a token would its launch be worth most? 200 pre-token protocols, ranked by implied value.</p>
+    <p class="model">How the value is worked out: implied value = TVL &times; 0.25 &times; growth factor &times; maturity factor. The growth factor reads the 7-day TVL change (clamped from -60% to +150%, weighted 0.75). The maturity factor reads how long the protocol has run with no token (half at day zero, full after 3 tokenless years). The formula uses only the snapshot's own figures — no protocol name is ever hardcoded.</p>
+    <p class="warn">An implied value is a model, not a promise. A high rank does not mean a token will launch, and farming costs real money: every step below names its cost and its time.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="controls" aria-label="Filters">
+    <label>Search <input id="q" type="search" placeholder="protocol name or slug" autocomplete="off"></label>
+    <label>Chain <select id="chain"><option value="">All chains</option></select></label>
+    <label>Category <select id="cat"><option value="">All categories</option></select></label>
+    <label class="check"><input id="wl" type="checkbox"> Watchlist only</label>
+    <button id="reset" type="button">Reset</button>
+  </section>
+  <p id="count" class="count" aria-live="polite"></p>
+  <div class="tablebox">
+    <table id="board">
+      <thead>
+        <tr>
+          <th data-sort="rank" scope="col">#</th>
+          <th data-sort="name" scope="col">Protocol</th>
+          <th data-sort="category" scope="col">Category</th>
+          <th scope="col">Chains</th>
+          <th data-sort="tvl_usd" scope="col">TVL</th>
+          <th data-sort="change_7d" scope="col">7d</th>
+          <th data-sort="implied_value_usd" scope="col">Implied value</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="hint">Click a row for the full detail and the 7-step farm plan. Click a column heading to sort. Filters live in the page address, so a filtered view can be shared.</p>
+  <details id="liveBox" class="live">
+    <summary>Already have a token — shown for comparison</summary>
+    <p class="muted">These record a market cap in the snapshot, so they are not on the board. They are here so the reader can compare a live token's market cap against the board's implied values.</p>
+    <table id="liveTable">
+      <thead>
+        <tr><th scope="col">Protocol</th><th scope="col">Category</th><th scope="col">TVL</th><th scope="col">Market cap</th></tr>
+      </thead>
+      <tbody id="liveRows"></tbody>
+    </table>
+  </details>
+  <footer class="foot">
+    <p>Snapshot: DefiLlama, 14 November 2026. Model: radar-2. Board: 200 rows — the 40-protocol watchlist plus the 160 highest-valued other pre-token protocols.</p>
+  </footer>
+</main>
+<dialog id="detail" class="detail">
+  <form method="dialog" class="detail-head">
+    <h2 id="dName"></h2>
+    <button id="dClose" type="submit" aria-label="Close">Close</button>
+  </form>
+  <div id="dBody"></div>
+</dialog>
 <script src="../data.js"></script>
 <script src="app.js"></script>
 </body>
