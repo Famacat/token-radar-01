@@ -31,6 +31,9 @@ body {
 .kpi:empty { display: none; }
 .kpi b { color: var(--ink); }
 .noise { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.rederive { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+.rederive:empty { display: none; }
+.rederive b { color: var(--ink); }
 .rankrange { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
 .warn { margin: 0; color: var(--accent); font-size: 14px; }
 .warn { margin: 0 0 8px; color: var(--accent); font-size: 14px; }

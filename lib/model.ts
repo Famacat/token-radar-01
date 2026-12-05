@@ -127,6 +127,14 @@ export interface BoardRow extends ScoredProtocol {
    * hardcoded, for the KPI strip.
    */
   kpi?: BoardKpi;
+  /**
+   * Everything the dashboard needs to re-price every row from the raw
+   * fields, attached to the first row only (same ride as the ledger and
+   * the KPI strip): the fitted coefficients, the odds table, the age-band
+   * edges and the smoothing strength — so the page can check the board
+   * against the model itself, live.
+   */
+  rederive?: RederiveData;
 }
 
 /** One data-quality check over the snapshot, for the integrity strip. */
@@ -274,6 +282,48 @@ export function tokenOdds(protocol: ProtocolInput, table: OddsTable, asOf: strin
   const byAge = table.byAgeBand.get(band);
   if (byAge !== undefined) return smooth(byAge.live, byAge.total);
   return table.globalRate;
+}
+
+/**
+ * The odds table as plain JSON, so the dashboard can re-derive every
+ * row's value from the raw fields (TVL, category, listed_at) without
+ * any build-time numbers smuggled in. byBand is indexed by age band
+ * (0..4); missing bands are [0, 0].
+ */
+export interface SerializedOddsTable {
+  globalRate: number;
+  byCatAge: Record<string, [number, number]>;
+  byCat: Record<string, [number, number]>;
+  byBand: [number, number][];
+}
+
+export function serializeOddsTable(table: OddsTable): SerializedOddsTable {
+  const byCatAge: Record<string, [number, number]> = {};
+  for (const [k, v] of table.byCategoryAge) byCatAge[k] = [v.live, v.total];
+  const byCat: Record<string, [number, number]> = {};
+  for (const [k, v] of table.byCategory) byCat[k] = [v.live, v.total];
+  const byBand: [number, number][] = [];
+  for (let b = 0; b <= AGE_BAND_EDGES.length; b += 1) {
+    const v = table.byAgeBand.get(b);
+    byBand.push(v === undefined ? [0, 0] : [v.live, v.total]);
+  }
+  return { globalRate: table.globalRate, byCatAge, byCat, byBand };
+}
+
+/**
+ * Everything the dashboard needs to re-price a row from its raw
+ * fields: the fitted coefficients, the smoothing strength, the age-band
+ * edges, the unknown-age fallback, and the serialized odds table.
+ * Honest limit: this is the fitted coefficients, not a live re-fit —
+ * the Huber fit itself runs only at build time (see README).
+ */
+export interface RederiveData {
+  fitIntercept: number;
+  fitSlope: number;
+  oddsAlpha: number;
+  ageBandEdges: number[];
+  unknownAgeDays: number;
+  odds: SerializedOddsTable;
 }
 
 /** A protocol is live when the snapshot records a market cap for it. */
@@ -1085,6 +1135,14 @@ export function buildBoard(
   if (rows.length > 0) {
     rows[0]!.ledger = ledger;
     rows[0]!.kpi = kpi;
+    rows[0]!.rederive = {
+      fitIntercept: FIT_INTERCEPT,
+      fitSlope: FIT_LOG_TVL_SLOPE,
+      oddsAlpha: ODDS_ALPHA,
+      ageBandEdges: [...AGE_BAND_EDGES],
+      unknownAgeDays: UNKNOWN_AGE_DAYS,
+      odds: serializeOddsTable(oddsTable),
+    };
   }
   return { rows, live };
 }

@@ -7,8 +7,10 @@
 //
 // The farm-plan templates below mirror lib/model.ts exactly: the same
 // inputs must produce the same strings, character for character. A verify
-// script checks that. In Node this file also exports those functions
-// (typeof module guard); in the browser it renders the page.
+// script checks that. The re-derive port further down mirrors the model's
+// pure functions (value, odds, age) the same way, so the page can check
+// the board against the model live. In Node this file also exports those
+// functions (typeof module guard); in the browser it renders the page.
 
 (function () {
   'use strict';
@@ -186,6 +188,62 @@
   var LEDGER = (ROWS[0] && ROWS[0].ledger) || null;
   // The KPI strip rides on the first board row the same way.
   var KPI = (ROWS[0] && ROWS[0].kpi) || null;
+  // The re-derive proof rides on the first board row the same way:
+  // the fitted coefficients, the odds table and the age-band edges.
+  var REDERIVE = (ROWS[0] && ROWS[0].rederive) || null;
+  var AS_OF = DATA.as_of || '';
+
+  // ------------------------------------------------- re-derive (as in model.ts)
+  // A plain-JS port of the model's pure functions, so this page can
+  // re-price every row from its raw fields (TVL, category, listed_at)
+  // and check the board against the model itself, live. Same arithmetic,
+  // same order of operations, same constants — a verify script checks
+  // that. Honest limit: this is a PORT, not the same file running in
+  // two places, and it reuses the fitted coefficients — the Huber fit
+  // itself runs only at build time, never on the page.
+  function reDaysBetween(fromIso, toIso, unknownAgeDays) {
+    if (fromIso === null) return unknownAgeDays;
+    var from = Date.parse(fromIso);
+    var to = Date.parse(toIso);
+    if (isNaN(from) || isNaN(to)) return unknownAgeDays;
+    return Math.max(0, Math.floor((to - from) / 86400000));
+  }
+
+  function reAgeBand(ageDays, edges) {
+    var band = 0;
+    for (var i = 0; i < edges.length; i++) {
+      if (ageDays >= edges[i]) band += 1;
+      else break;
+    }
+    return band;
+  }
+
+  function reValueIfLaunched(tvl, proof) {
+    if (tvl <= 0) return 0;
+    return Math.floor(Math.pow(10, proof.fitIntercept + proof.fitSlope * Math.log10(tvl)));
+  }
+
+  function reTokenOdds(category, listedAt, asOf, proof) {
+    var odds = proof.odds;
+    var smooth = function (live, total) {
+      return (live + proof.oddsAlpha * odds.globalRate) / (total + proof.oddsAlpha);
+    };
+    var cat = category === null ? '(none)' : category;
+    var band = reAgeBand(reDaysBetween(listedAt, asOf, proof.unknownAgeDays), proof.ageBandEdges);
+    var cell = odds.byCatAge[cat + '|' + band];
+    if (cell !== undefined && cell[1] >= 8) return smooth(cell[0], cell[1]);
+    var byCat = odds.byCat[cat];
+    if (byCat !== undefined && byCat[1] >= 10) return smooth(byCat[0], byCat[1]);
+    var byAge = odds.byBand[band];
+    if (byAge !== undefined) return smooth(byAge[0], byAge[1]);
+    return odds.globalRate;
+  }
+
+  function reImplied(row, proof, asOf) {
+    var value = reValueIfLaunched(row.tvl_usd, proof);
+    var odds = reTokenOdds(row.category, row.listed_at, asOf, proof);
+    return { value: value, odds: odds, implied: Math.floor(value * odds) };
+  }
 
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -306,6 +364,29 @@
       'top implied value ' + fmtUsd(KPI.topImpliedUsd) + ' · ' +
       'median launch odds ' + (KPI.medianOdds * 100).toFixed(1) + '% · ' +
       KPI.watchlistPresent + '/' + KPI.watchlistTotal + ' watchlist present';
+  }
+
+  function renderRederive() {
+    var el = document.getElementById('rederive');
+    if (!el || !REDERIVE || !AS_OF || !ROWS.length) { if (el) el.textContent = ''; return; }
+    var matched = 0;
+    var maxDiff = 0;
+    var valueMismatches = 0;
+    var oddsMismatches = 0;
+    for (var i = 0; i < ROWS.length; i++) {
+      var r = ROWS[i];
+      var re = reImplied(r, REDERIVE, AS_OF);
+      if (re.value !== r.value_if_launched_usd) valueMismatches += 1;
+      if (re.odds !== r.token_odds) oddsMismatches += 1;
+      var diff = Math.abs(re.implied - r.implied_value_usd);
+      if (diff === 0) matched += 1;
+      if (diff > maxDiff) maxDiff = diff;
+    }
+    el.innerHTML = '<b>Live check — </b>' +
+      'this page re-priced all ' + ROWS.length + ' rows from TVL, category and age: ' +
+      matched + '/' + ROWS.length + ' match the board exactly' +
+      ' (max difference $' + maxDiff + ')' +
+      (valueMismatches || oddsMismatches ? ' · value mismatches: ' + valueMismatches + ', odds mismatches: ' + oddsMismatches : '');
   }
 
   function renderIntegrity() {
@@ -440,6 +521,7 @@
     fillOptions();
     syncControls();
     renderKpi();
+    renderRederive();
     renderLedger();
     render();
     renderIntegrity();
@@ -491,6 +573,6 @@
   if (typeof document !== 'undefined') init();
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { farmStepsFor: farmStepsFor, gasFor: gasFor, firstActionFor: firstActionFor, weeklyActionFor: weeklyActionFor };
+    module.exports = { farmStepsFor: farmStepsFor, gasFor: gasFor, firstActionFor: firstActionFor, weeklyActionFor: weeklyActionFor, reDaysBetween: reDaysBetween, reAgeBand: reAgeBand, reValueIfLaunched: reValueIfLaunched, reTokenOdds: reTokenOdds, reImplied: reImplied };
   }
 })();

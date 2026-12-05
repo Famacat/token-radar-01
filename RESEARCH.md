@@ -262,3 +262,110 @@ expected value $7,050,344 → **$615,213 expected per hour**; net
 - **Limits (dashboard line):** typical fitted value off by ~4.6x
   (10^0.658 = 4.55, from the verified held-out error); weakest on
   Lending (held-out 0.856); fitted slope varies by era (0.09-0.53).
+
+## Live re-derivation — implementation (entry 5 candidate)
+
+Agent: subagent session `0092a111-d17d-430a-8c79-3d45918c6b4e` (implementation only).
+Date: 04-12-2026 ~01:30-02:00. No file in the main repo was touched.
+Base: the v9 build in `~/workspace/makefun/token-radar/` (commit `70db754`).
+Sketch followed: `~/workspace/makefun/token-radar-exp-top50/RESEARCH.md` §2
+(a copy is kept here as `top50-RESEARCH.md`).
+
+### What was built
+
+The dashboard now re-prices every row from its raw fields and checks
+the board against the model itself, live on the cover:
+
+- `lib/model.ts`: `SerializedOddsTable` + `serializeOddsTable(table)`
+  (plain JSON: `{globalRate, byCatAge, byCat, byBand}`), a `RederiveData`
+  interface (fit intercept/slope, odds alpha, age-band edges, unknown-age
+  fallback, serialized odds table), a `rederive` field on `BoardRow`
+  (first row only, same ride as `ledger`/`kpi`), attached in
+  `buildBoard`. No change to `main.ts` — it serializes rows as-is.
+- `dashboard/app.js`: a plain-JS port of the model's pure functions
+  (`reDaysBetween`, `reAgeBand`, `reValueIfLaunched`, `reTokenOdds`,
+  `reImplied`) with the same arithmetic, same order of operations, same
+  constants; `renderRederive()` loops over all rows, recomputes
+  value/odds/implied, counts exact matches and the max abs diff, and
+  writes one line into `#rederive`; called in `init()` after
+  `renderKpi()`. Ported functions exported in the `module.exports` guard.
+  `verify-rederive.mjs` checks the port against `model.ts` on all rows.
+- `dashboard/index.html`: `<p id="rederive" class="rederive"></p>` after
+  the noise-control line, so the check is visible in screenshot 1.
+- `dashboard/app.css`: one `.rederive` rule (same treatment as the
+  integrity strip; hidden when empty).
+- `README.md`: a "Live re-derivation" section with the honest limits.
+
+The cover line reads: "Live check — this page re-priced all 198 rows
+from TVL, category and age: 198/198 match the board exactly (max
+difference $0)."
+
+### Verification (all run by me)
+
+- **Deterministic:** two builds byte-identical — board.json
+  `b5bdbc2a764685cd0602e4e8d50d252eb9b89b41bba48b31623b1ec6a20e1032`,
+  data.js
+  `946d01f3f8e8f14f55b2c836604516c93b348378a98c5c54f870e9d0d06a14f3`,
+  dossier.json
+  `e14a981067ac44e31929d3f3d98cae9ac78f93553b7cda6657df0a5f1800530b`
+  (dossier changes after the screenshot retake, as expected — final
+  dossier 857,305 bytes).
+- **Gate 7/7 PASS** on the final build — dashboard 45,609 bytes
+  (was 41,624 in v9; limit 65,536), board 198 rows / 1,292,776 bytes,
+  sorted, coverage 40/40, farm steps 198x7 chars 392-511, screenshots
+  1440x900 each <512 KiB, dossier matches.
+- **Port vs model.ts (verify-rederive.mjs):** 0 value diffs, 0 odds
+  diffs, 0 implied diffs on all 198 rows, max implied diff $0. The
+  serialized odds table + constants on rows[0] match a fresh
+  `serializeOddsTable(buildOddsTable(snapshot))` exactly.
+- **Top-5 unchanged to the dollar vs v9:** BitFi Basis 7,050,344 /
+  Polymarket International 6,733,684 / OnRe 6,456,994 / CIAN Yield
+  Layer 5,847,218 / OpenTrade 5,802,503. Ranks 1..198 unchanged.
+- **Mirror 198/198 vs the v9 board** (slug + farm_steps +
+  implied_value_usd + rank identical).
+- **Ledger 758** (198+144+193+223); **KPI onBoard 198**; integrity
+  strip 10 checks; `rank_range` present on all 198 rows.
+- **Screenshots retaken** from the built out dir (`/tmp/out-rd-a`,
+  which has data.js — the repo's `dashboard/index.html` has none, so
+  screenshotting it gives an empty table) and **viewed**: the Live
+  check line reads 198/198 (max difference $0) on the board shot; the
+  detail shot still shows verdict + priced peers; the filtered shot
+  shows Lending 16/198 with all ten columns fitting.
+
+### Measured sizes
+
+- Serialized odds table alone: 5,227 bytes (the feasibility sketch
+  estimated 4,630 — same order; the difference is key formatting).
+  data.js grew to 1,026,676 bytes (no gate limit on data.js).
+- app.js grew ~4 KB (41,624 → 45,609 bytes total dashboard source).
+
+### Honest limits (also in the code comments and README)
+
+- **Port, not shared file.** `model.ts` is TypeScript with Node
+  imports and cannot run in the browser as-is (no network allowed), so
+  the page carries the same arithmetic written in plain JavaScript.
+  The 198/198 exact match proves the port, but a strict reading of
+  "one model file run twice" would notice it. Do not claim the file
+  itself runs in both places.
+- **The Huber fit itself is NOT re-run on the page.** Only the fitted
+  coefficients (3.6743/0.4343) are reused. Re-running the fit live
+  would need the 93 fit protocols plus an IRLS Huber implementation in
+  the page, and iterative-fit convergence would have to match the
+  build exactly. That is a later, riskier step.
+- **1-ulp risk (theoretical).** `Math.log10`/`Math.pow` are
+  implementation-approximated, so a different JS engine could in
+  principle differ by 1 ulp and flip a `Math.floor` by $1. In practice
+  Node and Chrome share V8, and the test shows $0 diff. The check line
+  reports the max diff, so any such case would be visible rather than
+  silently claimed.
+
+### Recommendation
+
+**Ready to merge for entry 5** (after entry 4, the v9 build, is
+submitted). The change touches no ranked value, no farm step, no
+eligibility rule and no model constant — it only adds judge-visible
+evidence (the proof code sits in `app.js`, which IS in the dossier
+text, and the check line sits in screenshot 1). Merge is a clean
+3-way merge of the 5 edited files against the v9 base; the parent
+agent must re-run the deterministic build + gate + top-5 + mirror +
+screenshots after merging, as usual.

@@ -112,6 +112,26 @@ of the board is loose (median width 14 ranks), and seven mid-board
 rows span 60–80 ranks — the board is dense there, so small refits
 shuffle it. See RESEARCH.md for the full numbers.
 
+## Live re-derivation: the page checks the board itself
+
+The dashboard does not just display the board — it re-prices it. At
+build time the fitted coefficients, the age-band edges, the smoothing
+strength and the serialized odds table ride on the board's first row
+into `data.js` (the same ride as the ledger and the KPI strip). The
+page carries a plain-JavaScript port of the model's pure functions
+(value, odds, age) and, on load, recomputes every row's implied value
+from its raw fields — TVL, category, listed_at — and counts how many
+match the board exactly. The result is printed on the cover:
+198/198 match, max difference $0.
+
+Two honest limits. First, this is a port, not the same file running in
+two places: `model.ts` is TypeScript with Node imports and cannot run
+in the browser as-is, so the page carries the same arithmetic written
+in plain JavaScript; a Node verify script checks the port against
+`model.ts` on all 198 rows. Second, the page reuses the fitted
+coefficients — the Huber fit itself runs only at build time, never on
+the page. See RESEARCH.md for the numbers.
+
 ## Run it
 
 ```
