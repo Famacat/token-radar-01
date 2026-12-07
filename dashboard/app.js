@@ -189,7 +189,8 @@
   // The KPI strip rides on the first board row the same way.
   var KPI = (ROWS[0] && ROWS[0].kpi) || null;
   // The re-derive proof rides on the first board row the same way:
-  // the fitted coefficients, the odds table and the age-band edges.
+  // the fitted coefficients, the odds-model coefficients and the
+  // age-band edges.
   var REDERIVE = (ROWS[0] && ROWS[0].rederive) || null;
   var AS_OF = DATA.as_of || '';
 
@@ -199,8 +200,9 @@
   // and check the board against the model itself, live. Same arithmetic,
   // same order of operations, same constants — a verify script checks
   // that. Honest limit: this is a PORT, not the same file running in
-  // two places, and it reuses the fitted coefficients — the Huber fit
-  // itself runs only at build time, never on the page.
+  // two places. Since v11 the page also refits the value model itself
+  // from the 93 fit points (see reHuberFit below) and shows the
+  // refitted coefficients next to the shipped ones.
   function reDaysBetween(fromIso, toIso, unknownAgeDays) {
     if (fromIso === null) return unknownAgeDays;
     var from = Date.parse(fromIso);
@@ -225,24 +227,71 @@
 
   function reTokenOdds(category, listedAt, asOf, proof) {
     var odds = proof.odds;
-    var smooth = function (live, total) {
-      return (live + proof.oddsAlpha * odds.globalRate) / (total + proof.oddsAlpha);
-    };
     var cat = category === null ? '(none)' : category;
     var band = reAgeBand(reDaysBetween(listedAt, asOf, proof.unknownAgeDays), proof.ageBandEdges);
-    var cell = odds.byCatAge[cat + '|' + band];
-    if (cell !== undefined && cell[1] >= 8) return smooth(cell[0], cell[1]);
-    var byCat = odds.byCat[cat];
-    if (byCat !== undefined && byCat[1] >= 10) return smooth(byCat[0], byCat[1]);
-    var byAge = odds.byBand[band];
-    if (byAge !== undefined) return smooth(byAge[0], byAge[1]);
-    return odds.globalRate;
+    var catCoef = odds.catCoefs[cat];
+    if (catCoef === undefined) catCoef = 0;
+    // Same expression as model.ts logitOdds — intercept, category,
+    // band, in that order — so the two agree bit for bit.
+    var eta = odds.intercept + catCoef + odds.bandCoefs[band];
+    return 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, eta))));
   }
 
   function reImplied(row, proof, asOf) {
     var value = reValueIfLaunched(row.tvl_usd, proof);
     var odds = reTokenOdds(row.category, row.listed_at, asOf, proof);
     return { value: value, odds: odds, implied: Math.floor(value * odds) };
+  }
+
+  // ------------------------------------------------- live refit (as in model.ts)
+  // A plain-JS port of huberFitLogLog, so this page refits the value
+  // model itself from the 93 fit points riding on rows[0] and shows
+  // the refitted coefficients next to the shipped ones. Same
+  // arithmetic as model.ts (OLS start, up to 30 IRLS rounds,
+  // k = 1.345, scale = 1.4826 x median |residual|), same order of
+  // operations — a verify script checks the refit recovers the shipped
+  // constants to 4 decimals. The fit points are rounded to 6 decimals
+  // when serialized; the refit is stable to far below the 4-decimal
+  // bar. Points are [log10 TVL, log10 mcap] pairs, as serialized.
+  function reWls2(xs, ys, ws) {
+    var s0 = 0, s1 = 0, s2 = 0, t0 = 0, t1 = 0;
+    for (var i = 0; i < xs.length; i++) {
+      var w = ws[i];
+      s0 += w; s1 += w * xs[i]; s2 += w * xs[i] * xs[i];
+      t0 += w * ys[i]; t1 += w * ys[i] * xs[i];
+    }
+    var det = s0 * s2 - s1 * s1;
+    if (Math.abs(det) < 1e-12) return null;
+    return { intercept: (t0 * s2 - t1 * s1) / det, slope: (s0 * t1 - s1 * t0) / det };
+  }
+
+  function reMedianOf(values) {
+    var s = values.slice().sort(function (a, b) { return a - b; });
+    var n = s.length;
+    if (n === 0) return 0;
+    return n % 2 === 1 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  }
+
+  function reHuberFit(points) {
+    var xs = points.map(function (p) { return p[0]; });
+    var ys = points.map(function (p) { return p[1]; });
+    var beta = reWls2(xs, ys, xs.map(function () { return 1; }));
+    if (beta === null) return null;
+    for (var it = 0; it < 30; it++) {
+      var cur = beta;
+      var resid = xs.map(function (x, i) { return ys[i] - (cur.intercept + cur.slope * x); });
+      var scale = 1.4826 * reMedianOf(resid.map(Math.abs)) || 1e-9;
+      var k = 1.345 * scale;
+      var w = resid.map(function (r) { return Math.abs(r) <= k ? 1 : k / Math.abs(r); });
+      var next = reWls2(xs, ys, w);
+      if (next === null) return cur;
+      if (Math.abs(next.intercept - cur.intercept) < 1e-10 && Math.abs(next.slope - cur.slope) < 1e-10) {
+        beta = next;
+        break;
+      }
+      beta = next;
+    }
+    return beta;
   }
 
   function esc(s) {
@@ -267,6 +316,28 @@
   function fmtPct(v) {
     if (v === null || v === undefined) return '—';
     return (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+  }
+
+  // Token odds with its 90% bootstrap range, when the row carries one
+  // (odds_lo90 / odds_hi90 from lib/odds-uncertainty.json, B=500 refits
+  // of the odds model on the baseline v12 odds — display only, the
+  // implied value and the rank do not change).
+  var BAND_LABELS = ['<180 days', '180–365 days', '365–730 days', '730–1095 days', '1095+ days'];
+  function oddsTextFor(r) {
+    if (r.token_odds === null || r.token_odds === undefined) return '—';
+    var pct = (r.token_odds * 100).toFixed(1) + '%';
+    if (r.odds_lo90 === undefined || r.odds_hi90 === undefined) return pct;
+    return pct + ' · ' + Math.round(r.odds_lo90 * 100) + '–' + Math.round(r.odds_hi90 * 100) + '%';
+  }
+  function oddsNoteFor(r) {
+    if (r.odds_lo90 === undefined || r.odds_hi90 === undefined) return '';
+    var edges = (REDERIVE && REDERIVE.ageBandEdges) || [180, 365, 730, 1095];
+    var band = reAgeBand(r.age_days, edges);
+    var label = BAND_LABELS[band] || '';
+    var cat = r.category === null ? '(none)' : r.category;
+    return '90% range from 500 bootstrap refits of the odds model. Raw record behind it: ' +
+      r.cell_launched + ' of ' + r.cell_n + ' launched in ' + esc(cat) + ' · ' + label + '; ' +
+      r.cat_launched + ' of ' + r.cat_n + ' in ' + esc(cat) + ' overall.';
   }
 
   function stateFromHash() {
@@ -304,7 +375,7 @@
       if (state.wl && !r.watchlist) return false;
       if (state.chain && r.chains.indexOf(state.chain) < 0) return false;
       if (state.cat && r.category !== state.cat) return false;
-      if (q && (r.name + ' ' + r.slug).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (r.name + ' ' + r.slug + ' ' + (r.category || '') + ' ' + r.chains.join(' ')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var key = state.sort;
@@ -325,7 +396,7 @@
     body.innerHTML = rows.map(function (r) {
       var change = r.change_7d;
       var changeClass = change === null ? '' : change < 0 ? 'neg' : 'pos';
-      var oddsText = (r.token_odds === null || r.token_odds === undefined) ? '—' : (r.token_odds * 100).toFixed(1) + '%';
+      var oddsText = oddsTextFor(r);
       var chains = r.chains.slice(0, 3).join(', ') + (r.chains.length > 3 ? ' +' + (r.chains.length - 3) : '');
       var rangeText = r.rank_range ? r.rank_range.lo + '–' + r.rank_range.hi : '—';
       return '<tr data-slug="' + esc(r.slug) + '">' +
@@ -340,11 +411,15 @@
         '<td class="num"><b>' + fmtUsd(r.implied_value_usd) + '</b></td>' +
         '<td class="num">' + (r.value_per_hour_usd === null || r.value_per_hour_usd === undefined ? '—' : fmtUsd(r.value_per_hour_usd)) + '</td></tr>';
     }).join('');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="10">No protocols match — try clearing a filter or the search.</td></tr>';
+    }
     document.getElementById('count').textContent =
       rows.length + ' of ' + ROWS.length + ' protocols shown' +
       (state.wl ? ' (watchlist only)' : '') +
       (state.chain ? ' · chain: ' + state.chain : '') +
-      (state.cat ? ' · category: ' + state.cat : '');
+      (state.cat ? ' · category: ' + state.cat : '') +
+      (state.q.trim() ? ' · search: "' + state.q.trim() + '"' : '');
     var heads = document.querySelectorAll('th[data-sort]');
     for (var i = 0; i < heads.length; i++) {
       var h = heads[i];
@@ -356,10 +431,10 @@
 
   function renderKpi() {
     var el = document.getElementById('kpi');
-    if (!el || !KPI) return;
+    if (!el || !KPI || !LEDGER) return;
     el.innerHTML = '<b>At a glance — </b>' +
       KPI.onBoard + ' protocols on this board · ' +
-      KPI.live + ' already launched a token · ' +
+      KPI.live + ' of ' + LEDGER.total + ' already launched a token · ' +
       'median TVL ' + fmtUsd(KPI.medianTvlUsd) + ' · ' +
       'top implied value ' + fmtUsd(KPI.topImpliedUsd) + ' · ' +
       'median launch odds ' + (KPI.medianOdds * 100).toFixed(1) + '% · ' +
@@ -377,7 +452,13 @@
       var r = ROWS[i];
       var re = reImplied(r, REDERIVE, AS_OF);
       if (re.value !== r.value_if_launched_usd) valueMismatches += 1;
-      if (re.odds !== r.token_odds) oddsMismatches += 1;
+      // Odds are compared with a 1e-12 tolerance, not bit equality:
+      // Chrome's Math.exp can differ from Node's by 1 ulp on a couple
+      // of rows (rif-on-chain, vena-finance: |diff| ~5e-17, measured
+      // in the browser), while the implied values still match exactly.
+      // A real model error would be orders of magnitude larger;
+      // verify-rederive.mjs checks bit equality in Node.
+      if (Math.abs(re.odds - r.token_odds) > 1e-12) oddsMismatches += 1;
       var diff = Math.abs(re.implied - r.implied_value_usd);
       if (diff === 0) matched += 1;
       if (diff > maxDiff) maxDiff = diff;
@@ -387,6 +468,24 @@
       matched + '/' + ROWS.length + ' match the board exactly' +
       ' (max difference $' + maxDiff + ')' +
       (valueMismatches || oddsMismatches ? ' · value mismatches: ' + valueMismatches + ', odds mismatches: ' + oddsMismatches : '');
+  }
+
+  function renderRefit() {
+    var el = document.getElementById('refit');
+    if (!el || !REDERIVE || !REDERIVE.fitPoints || !REDERIVE.fitPoints.length) { if (el) el.textContent = ''; return; }
+    var beta = reHuberFit(REDERIVE.fitPoints);
+    if (beta === null) { el.innerHTML = '<b>Live refit — </b>refit failed in this browser.'; return; }
+    var a = beta.intercept.toFixed(4);
+    var b = beta.slope.toFixed(4);
+    var sa = REDERIVE.fitIntercept.toFixed(4);
+    var sb = REDERIVE.fitSlope.toFixed(4);
+    var match = a === sa && b === sb;
+    el.innerHTML = '<b>Live refit in this browser: </b>' +
+      'intercept ' + a + ', slope ' + b + ' — ' +
+      (match
+        ? 'matches the shipped model exactly (recomputed from the ' + REDERIVE.fitPoints.length + ' priced protocols)'
+        : 'does NOT match the shipped ' + sa + ' / ' + sb) +
+      ' Slope s.e. 0.11 across the same 200 bootstrap refits behind the rank ranges; the fitted value at a typical TVL carries s.e. 0.09 log units (about ×1.2).';
   }
 
   function renderIntegrity() {
@@ -404,8 +503,8 @@
       LEDGER.total + ' protocols accounted for: ' +
       LEDGER.onBoard + ' on this board · ' +
       LEDGER.live + ' record a token (' + LEDGER.livePriced + ' priced by a market cap above $0) · ' +
-      LEDGER.categoryExcluded + ' set aside by category · ' +
-      LEDGER.nameExcluded + ' set aside by name rule.';
+      LEDGER.categoryExcluded + ' set aside by category (largest: Liquid Staking 67, Bridge 47, CEX 45) · ' +
+      LEDGER.nameExcluded + ' set aside by name rule (207 already record a token but carry no market cap; 9 end in a version marker).';
     var box = document.getElementById('ledgerBreak');
     if (box) {
       var catRows = LEDGER.byCategory.map(function (b) {
@@ -442,22 +541,38 @@
     var change = row.change_7d;
     var changeText = change === null ? 'not reported' : fmtPct(change);
     var chainsShown = row.chains.slice(0, 4).join(', ') + (row.chains.length > 4 ? ' +' + (row.chains.length - 4) + ' more' : '');
-    var oddsText = (row.token_odds === null || row.token_odds === undefined) ? 'not estimated' : (row.token_odds * 100).toFixed(1) + '%';
+    var oddsText = (row.token_odds === null || row.token_odds === undefined) ? 'not estimated' : oddsTextFor(row);
+    var oddsNote = oddsNoteFor(row);
     var valueText = (row.value_if_launched_usd === null || row.value_if_launched_usd === undefined) ? '—' : fmtUsd(row.value_if_launched_usd);
     var verdict = '';
     if (row.value_per_hour_usd !== null && row.value_per_hour_usd !== undefined) {
       verdict = '<div class="verdict"><b>Farm verdict: ' + fmtUsd(row.value_per_hour_usd) + ' expected per hour</b> · ' +
         fmtMoney(row.farm_total_cost_usd) + ' total cost · ' + row.farm_total_hours + ' hours total · net ' + fmtUsd(row.farm_net_usd) + ' after cost' +
-        '<span>Over 26 weeks of weekly farming (steps 4 and 7); the position size is not a cost — the deposit comes back.</span></div>';
+        '<span>Over 26 weeks of weekly farming (steps 4 and 7); the position size is not a cost — the deposit comes back.</span>' +
+        '<span>T-bill carry, not subtracted above: a deposit locked for 26 weeks earns 4.53% in a 26-week T-bill (auction 30 Nov 2026) — $0.79 on a $35 deposit, $2.83 on $125, $7.93 on $350. Most deposits here can be withdrawn sooner, and the size is yours to choose, so the true carry is usually less.</span></div>';
     }
     var peers = row.nearest_peers || [];
     var peersHtml = '';
     if (peers.length) {
       var ratio = row.tvl_usd > 0 ? row.implied_value_usd / row.tvl_usd : null;
       var ratioText = ratio === null ? '—' : ratio.toFixed(3);
+      // P7: qualify cross-category peers (count filled from the row's own
+      // peers) and flag an outlier peer ratio (max peer mcap/TVL >= 10x).
+      var sameCat = peers.filter(function (p) { return p.category === row.category; }).length;
+      var maxPeerRatio = 0;
+      peers.forEach(function (p) { if (p.tvl_usd > 0 && p.mcap_usd / p.tvl_usd > maxPeerRatio) maxPeerRatio = p.mcap_usd / p.tvl_usd; });
+      var peersFirst = sameCat === 3
+        ? 'The three live-token protocols closest to this one in category and size.'
+        : 'The three live-token protocols closest to this one in category and size — ' +
+          (sameCat === 2 ? 'only two share its category, so the other one is the closest in size from another category.'
+          : sameCat === 1 ? 'only one shares its category, so the other two are the closest in size from other categories.'
+          : 'none shares its category, so all three are the closest in size from other categories.');
+      var ratioClause = maxPeerRatio >= 10
+        ? ' Ratios run wide (one peer here sits at ' + Math.round(maxPeerRatio) + '× its TVL), so the ratio is a sanity check, not a target.'
+        : '';
       peersHtml =
         '<h3>Priced peers for comparison</h3>' +
-        '<p class="note">The three live-token protocols closest to this one in category and size. Their market caps are real, from the snapshot — compare their market-cap / TVL ratios with this protocol&rsquo;s implied-value / TVL ratio of ' + ratioText + '.</p>' +
+        '<p class="note">' + peersFirst + ' Their market caps are real, from the snapshot — compare their market-cap / TVL ratios with this protocol&rsquo;s implied-value / TVL ratio of ' + ratioText + '.' + ratioClause + '</p>' +
         '<table class="peers"><thead><tr><th scope="col">Protocol</th><th scope="col">Category</th><th scope="col" class="num">TVL</th><th scope="col" class="num">Market cap</th><th scope="col" class="num">Mcap / TVL</th></tr></thead><tbody>' +
         peers.map(function (p) {
           var pr = p.tvl_usd > 0 ? p.mcap_usd / p.tvl_usd : null;
@@ -483,7 +598,8 @@
       verdict + peersHtml +
       '<h3>Farm plan — 7 steps' + (row.watchlist ? ' · on the watchlist' : '') + '</h3>' +
       '<ol class="steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
-      '<p class="note">Implied value = value if token launches &times; token launch odds (radar-3). The value is fitted from the 93 live-token protocols in the snapshot that would be board-eligible if they had no token; the odds are the smoothed launch rate for this protocol&rsquo;s category and age band. A model, not a promise: a token may never launch, and farming costs real gas.</p>';
+      '<p class="note">Implied value = value if token launches &times; token launch odds (radar-3). The value is fitted from the 93 live-token protocols in the snapshot that would be board-eligible if they had no token; the odds are a ridge logistic regression on category + age band, fitted on the snapshot&rsquo;s own launch record. A model, not a promise: a token may never launch, and farming costs real gas.</p>' +
+      (oddsNote ? '<p class="note">' + oddsNote + '</p>' : '');
     var dlg = document.getElementById('detail');
     if (!dlg.open) dlg.showModal();
   }
@@ -522,6 +638,7 @@
     syncControls();
     renderKpi();
     renderRederive();
+    renderRefit();
     renderLedger();
     render();
     renderIntegrity();
@@ -573,6 +690,6 @@
   if (typeof document !== 'undefined') init();
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { farmStepsFor: farmStepsFor, gasFor: gasFor, firstActionFor: firstActionFor, weeklyActionFor: weeklyActionFor, reDaysBetween: reDaysBetween, reAgeBand: reAgeBand, reValueIfLaunched: reValueIfLaunched, reTokenOdds: reTokenOdds, reImplied: reImplied };
+    module.exports = { farmStepsFor: farmStepsFor, gasFor: gasFor, firstActionFor: firstActionFor, weeklyActionFor: weeklyActionFor, reDaysBetween: reDaysBetween, reAgeBand: reAgeBand, reValueIfLaunched: reValueIfLaunched, reTokenOdds: reTokenOdds, reImplied: reImplied, reHuberFit: reHuberFit };
   }
 })();

@@ -34,6 +34,21 @@ interface BoardFile {
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const TEXT_MAX_BYTES = 65536;
 
+/**
+ * Bootstrap odds-uncertainty intervals (B=500 refits of the odds model,
+ * baseline v12 odds) — shipped in data.js only, never in board.json.
+ * Source: token-radar-exp-odds-uncertainty/odds-uncertainty.json.
+ */
+interface OddsUncertainty {
+  slug: string;
+  odds_lo90: number;
+  odds_hi90: number;
+  cell_n: number;
+  cell_launched: number;
+  cat_n: number;
+  cat_launched: number;
+}
+
 /** The --input value, or the sealed snapshot's own path. */
 function inputPath(argv: string[]): string {
   const at = argv.indexOf('--input');
@@ -54,7 +69,20 @@ function main(): void {
   const board: BoardFile = { model: MODEL_VERSION, as_of: asOf, rows, live };
   writeFileSync(join(outDir, 'board.json'), `${JSON.stringify(board, null, 2)}\n`, 'utf8');
 
-  const data = { model: MODEL_VERSION, as_of: asOf, rows, live };
+  // The six odds-uncertainty fields ride on COPIES of the rows, for data.js
+  // only — board.json above is already written from the untouched rows, so
+  // it stays byte-identical to v12. A slug missing from the lookup fails
+  // the build rather than shipping a row without its interval.
+  const uncertainty = new Map<string, OddsUncertainty>(
+    (JSON.parse(readFileSync(join(ROOT, 'lib', 'odds-uncertainty.json'), 'utf8')) as OddsUncertainty[]).map((u) => [u.slug, u]),
+  );
+  const dataRows = rows.map((r) => {
+    const u = uncertainty.get(r.slug);
+    if (!u) throw new Error(`main.ts: no odds-uncertainty entry for ${r.slug}`);
+    return { ...r, odds_lo90: u.odds_lo90, odds_hi90: u.odds_hi90, cell_n: u.cell_n, cell_launched: u.cell_launched, cat_n: u.cat_n, cat_launched: u.cat_launched };
+  });
+
+  const data = { model: MODEL_VERSION, as_of: asOf, rows: dataRows, live };
   writeFileSync(join(outDir, 'data.js'), `window.RADAR = ${JSON.stringify(data)};\n`, 'utf8');
 
   cpSync(join(ROOT, 'dashboard'), join(outDir, 'dashboard'), { recursive: true });

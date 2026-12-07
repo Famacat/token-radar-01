@@ -369,3 +369,243 @@ text, and the check line sits in screenshot 1). Merge is a clean
 3-way merge of the 5 edited files against the v9 base; the parent
 agent must re-run the deterministic build + gate + top-5 + mirror +
 screenshots after merging, as usual.
+
+## v11 — constants aligned to the repo's own fit + live refit in the browser (entry 6, merge 04-12)
+
+### Why the constants changed
+The full-refit experiment (04-12) proved the shipped constants
+(3.6743 / 0.4343) did NOT come from `huberFitLogLog` in `lib/model.ts`:
+a line-for-line JS port of the procedure, refit on the same 93 points,
+gives 3.6784 / 0.4339 (gap +0.004082 / -0.000381). The port is correct
+(bootstrap 0/198 rank-range mismatches; matches the independent
+`noise-test.mjs` re-implementation exactly). The shipped constants came
+from the model agent's original fit routine (a different Huber
+implementation), while the repo's procedure only ever ran inside the
+bootstrap — `main.ts` used hardcoded constants. The old comment in
+`huberFitLogLog` claiming the gap was "the fit routine's own rounding"
+was wrong and is corrected in v11. Khoa approved aligning the constants
+to the code (09:26, 04-12).
+
+### Validation (fitvalidate experiment, re-run by the parent agent byte-identical)
+- 5-fold held-out, refit procedure: repo constants 0.6577 vs shipped
+  0.658 — the honest held-out number stays **0.658**.
+- Fixed-constant 5-fold (same folds, no refitting): 0.6463 vs 0.6464.
+  Do NOT claim 0.646 as a new held-out result — fixed constants leak
+  the full fit into the held-out folds.
+- Paired diff (repo − shipped) per protocol: mean **−0.00004**, SE
+  0.00012, **95% CI [−0.00027, +0.00019]** (contains 0); 47 better /
+  46 worse. LOCO reproduces 0.653. Lending unchanged (0.856, bias −0.31
+  refit / −0.25 fixed — the Lending weakness is NOT fixed by this).
+- Board re-price (odds fixed): value impact +0.07% to +0.33% per row.
+  Top-5 order unchanged: BitFi Basis $7,062,808 / Polymarket
+  International $6,744,512 / OnRe $6,467,471 / CIAN Yield Layer
+  $5,856,933 / OpenTrade $5,812,490 (each +$9,715–$12,464).
+- Rank changes: exactly 2/198, largest move 1 — lulo #64→#65,
+  rocksolid-network #65→#64. The swap FIXES the v9/v10 anomaly: lulo
+  shipped #64 sat outside its own 65–74 range; under the new constants
+  it is #65, inside. After the swap **0/198 rows sit outside their
+  ranges**. Bootstrap rank ranges: 0/198 changed vs v10.
+
+### What v11 adds
+- `FIT_INTERCEPT` 3.6743 → **3.6784**, `FIT_LOG_TVL_SLOPE` 0.4343 →
+  **0.4339**; the formula text in index.html, README and the model.ts
+  header comment updated to match. No other model/odds/eligibility/
+  farm-step change.
+- The 93 fit points ride on rows[0] as compact 6dp arrays
+  ([log10 TVL, log10 mcap], 1,836 bytes, via `serializeFitPoints`).
+- `dashboard/app.js` carries an exact plain-JS port of
+  `huberFitLogLog` and renders a live-refit line next to the existing
+  re-derivation line: "Live refit in this browser: intercept 3.6784,
+  slope 0.4339 — matches the shipped model exactly (recomputed from
+  the 93 priced protocols)". The refit runs on page load from the
+  serialized points; the line shows the refitted coefficients AND the
+  match verdict (it says so only when the 4-decimal values match).
+- `verify-rederive.mjs` now also checks the fit-points serialization
+  against a fresh `serializeFitPoints(liveFitProtocols(...))` and that
+  the app.js port refits to the shipped constants.
+
+### Verification (merge agent, 04-12)
+- Deterministic builds ×2: board `bc590636…`, data.js `e5fd2eae…`,
+  byte-identical. Gate 7/7 (dashboard 48,810 bytes of 65,536;
+  headroom 16,726; dossier 927,885 bytes). Top-5 exact to the dollar.
+  Mirror vs fresh v10 build: exactly the 2 expected rank swaps,
+  value impact +0.07% to +0.33%, 0/198 ranges changed, 0 rows outside
+  ranges. `verify-rederive.mjs` exit 0 (0 value/odds/implied diffs;
+  live refit 3.678382/0.433919). `node --check` on app.js OK.
+- Screenshots retaken from the BUILT out dir and viewed: board shot
+  retaken at 1440×1200 (the extra refit line pushed the table down, so
+  the 1440×900 frame showed no rows — the taller frame shows all five
+  top rows with the new values); detail (bitfi-basis) and filtered
+  (Lending, 16/198) render correctly.
+
+### Honest limits (also in the code comments)
+- **Port, not shared file** (same as the re-derivation): the page
+  carries the Huber fit written in plain JavaScript; the 198/198
+  exact match and the 3.6784/0.4339 refit prove the port.
+- **6dp rounding of the fit points** is verified stable: the refit
+  from the rounded points still recovers the shipped constants to 4
+  decimals (3.678382/0.433919).
+- The fit is still cross-sectional on current market caps, not launch
+  values; the Lending weakness and the era-varying slope are unchanged.
+
+## v12 — ridge logistic odds (lambda 3) replace the Laplace table (merge 04-12)
+
+### Why the odds changed
+- The shipped Laplace cell rates overfitted cell noise: 123/148
+  (category, age-band) cells have n<10. A 0/16 cell (e.g. Risk
+  Curators|band2) is weak evidence, not strong — under the category
+  rate 1/39, P(0/16) = 0.66. The cell table treated it as a near-zero
+  launch chance; the additive model pools it correctly.
+- 5-fold CV on three seeds (odds research, inner-CV tuning, the test
+  fold never used for tuning): logit AUC 0.6370/0.6354/0.6247, Brier
+  0.1484/0.1484/0.1493, log-loss 0.4670/0.4666/0.4707 vs shipped
+  base10 AUC 0.5832/0.5747/0.5648, Brier 0.1526/0.1530/0.1543,
+  log-loss 0.4821/0.4840/0.4881. Paired bootstrap 95% CIs exclude 0
+  on all three splits (Brier -0.0042/-0.0046/-0.0050; AUC
+  +0.054/+0.061/+0.060). The logit wins in EVERY subgroup, including
+  large cells (n>=8) where the cell interaction should matter most.
+  Laplace tuning and hierarchical shrinkage were REJECTED (CIs include
+  0 on all splits). Parent-target Laplace (alpha 40) also wins and is
+  kept only as the fallback if the logit merge had failed.
+
+### What changed
+- `lib/model.ts`: `buildOddsTable`/`tokenOdds`/`serializeOddsTable`
+  (Laplace, alpha 10) replaced by `fitOddsLogit` (IRLS, 25-iteration
+  cap, 1e-8 tolerance, intercept unpenalised) + `logitOdds` +
+  `serializeOddsLogit`. The build fits the logit from the snapshot at
+  build time — the model is reproducible from its own code, exactly
+  like the v11 value fit. Full-data fit converges in 6 iterations:
+  intercept -1.5335; band coefs -0.918, -0.152, +0.224, +0.065,
+  +0.781; 53 category coefs (Basis Trading +0.604 ... Risk Curators
+  -0.702). Coefficients are serialized at FULL precision, no
+  rounding — floor(value x odds) could flip a dollar at a boundary.
+- `dashboard/app.js`: `reTokenOdds` is now the sigmoid prediction
+  from the serialized coefficients (same eta order as model.ts:
+  intercept + category + band, so the two agree bit for bit in
+  Node). The live-refit line (value model) is untouched. The
+  detail-view note and the method text cite the logit + CV numbers.
+- `verify-rederive.mjs` now checks the serialized coefficients
+  against a fresh fit AND that the fitted intercept/band coefs match
+  the odds research to 4dp. README and index.html updated to match.
+
+### Board impact
+- Top-5: Polymarket International $7,898,863 (was #2) · Veda
+  $7,434,442 (was #6) · Steakhouse Financial $7,017,646 (was #10) ·
+  USDD $6,776,024 (was #15) · BitFi Basis $6,501,011 (was #1).
+  Rows changing rank 193/198, largest move 93 (Circle Gateway #162
+  -> #69); |Δodds| > 5pp on 59/198. The reshuffle is expected, not
+  a bug: the board is dense (middle ranks sit ~0.6% of implied value
+  apart), so any odds change moves most ranks — the parent estimator
+  would have reshuffled 195/198 too. Pick on model quality, not on
+  disruption.
+- Bootstrap rank ranges recomputed with the new odds: all 198 ranges
+  changed; median width 13.5 -> 11.0. 2 rows sit 1 rank outside their
+  range (chain-fusion #108 vs 103-107, nuva #136 vs 132-135) — the
+  same discreteness effect as the v10 Lulo case (a dense board +
+  discrete ranks), recorded honestly, not hidden.
+
+### Verification (merge, 04-12)
+- The TS fit reproduces the research coefficients bit-exactly
+  (intercept identical to 16 digits; all 53 category coefs within
+  5e-5; the verify script checks 4dp).
+- Deterministic builds ×2 (and 4 more builds during the screenshot
+  rounds): board `f14464ed…`, data.js `155810fe…`, byte-identical
+  every time. Gate 7/7 (dashboard 49,395 bytes of 65,536; headroom
+  16,141; dossier 970,189 bytes). Top-5 exact to the dollar. Mirror
+  vs a fresh v11 build: 193/198 rank changes, largest move 93,
+  |Δodds| > 5pp on 59/198 — all as the research predicted.
+  `verify-rederive.mjs` exit 0 (0 value/odds/implied diffs; live
+  refit 3.678382/0.433919; fitted odds coefficients match the research
+  to 4dp). `node --check` on app.js OK.
+- Screenshots retaken from the BUILT out dir and viewed: board shot
+  1440x1200 shows the new top-5 and the updated method text; detail
+  (polymarket-international, new #1, $7.9M, 33.8% odds, $689.3K/hour)
+  and filtered (Lending, 16/198) render correctly. The live-check
+  line reads clean: 198/198 match exactly (max difference $0).
+
+### Honest limits (also in the code comments and index.html)
+- **1-ulp cross-engine noise:** Chrome's `Math.exp` differs from
+  Node's by 1 ulp on 2/198 odds (rif-on-chain -5.6e-17,
+  vena-finance -1.4e-17, measured in the browser via CDP); the
+  implied values still match exactly (198/198, $0). The browser's
+  live-check compares odds with a 1e-12 tolerance for this reason;
+  `verify-rederive.mjs` checks bit equality in Node. The first
+  screenshots showed "odds mismatches: 2" before this tolerance was
+  added — the display was fixed, the model was not touched.
+- **Additive model:** no category x band interaction. The subgroup
+  diagnostic shows it still wins on large cells, but the limitation
+  is real in principle.
+- **Small categories (n<10) stay irreducibly noisy:** Brier ~0.20
+  for every estimator, including the logit.
+- **Odds still weak overall:** AUC 0.63 (up from 0.58), Brier 0.148
+  (down from 0.153, constant 0.154). Better, not sharp.
+- **Logit-vs-parent gap** is consistent in sign (9/9 point
+  estimates) but mostly within paired noise — the pick is on
+  magnitude, not on a proven gap over parent.
+- All CV numbers above are the honest evidence. Do NOT quote the
+  full-data in-sample fit as validation.
+
+## v12.1 — display polish: odds uncertainty, judge fixes, 4th screenshot (merge 05-12)
+
+- **NO model change, NO value/rank change.** board.json is
+  byte-identical to v12 (sha256 `f14464ed…`); top-5 unchanged to the
+  dollar. The only data change is data.js: each row gains 6 fields
+  (`odds_lo90`, `odds_hi90`, `cell_n`, `cell_launched`, `cat_n`,
+  `cat_launched`) from `lib/odds-uncertainty.json` — baseline v12
+  odds, B=500 bootstrap refits. `main.ts` attaches them to COPIES of
+  the rows after writing board.json, so the board file cannot drift.
+- **Odds-uncertainty display:** the Token odds column now reads
+  `33.8% · 25–45%` (point + 90% range); the detail view adds the
+  raw-record note (`{cell_launched} of {cell_n} launched in
+  {category} · {band label}; {cat_launched} of {cat_n} in {category}
+  overall`). The Limits paragraph says the range contains the true
+  odds about 85 times in 100 in simulation, not 90 — it is slightly
+  narrow. Display only: implied values and ranks do not change.
+- **Judge fixes P3–P10** (judge-audit AUDIT.md): KPI strip now reads
+  `144 of 758 already launched a token`; a Per-hour footnote sits
+  above the board table; the noise line names both junk terms and the
+  rejected category terms; the tag line dates the snapshot; the peers
+  note qualifies cross-category peers (same-category count filled
+  from the row's own peers) and flags a peer ratio at 10x or above;
+  the odds sentence carries the constant-rate baseline plus the
+  quintile calibration clause and the 90%-range pointer; the ledger
+  line names the largest lanes. The method paragraph now says
+  `do not predict market cap in held-out testing` and
+  `5-fold held-out mean log error 0.66 (mean |log10 error|)`.
+- **P10 integrity string DEFERRED to v13:** `439 below the $50M
+  floor…` → `439 of 758 below the $50M floor…` was NOT changed in
+  v12.1. The audit claimed the string rides into data.js only; that
+  is wrong — the integrity array is attached to ALL 198 rows in
+  board.json (verified from the hash-verified v12 board), so changing
+  it would break the byte-identical board. The v13 merge (controlled
+  board diff) should include it.
+- **T-bill carry:** one dated line inside the farm-verdict box, under
+  the verdict line — 4.53% on a 26-week T-bill (auction 30 Nov 2026),
+  $0.79 / $2.83 / $7.93 on $35 / $125 / $350 deposits. Display only;
+  not subtracted into farm_net. If a later merge lands after the
+  7 Dec 2026 auction, re-check the latest 26-week rate.
+- **Walk-forward + median + slope s.e.:** the second held-out line
+  keeps the LOCO clause and replaces only the time-split clause with
+  the walk-forward windows (pooled 0.60; 0.46 / 0.51 / 0.87); the
+  Limits paragraph gains the median sentence (typical 3.4x, mean
+  4.6x), the newest-window clause (after Sep 2025: x7.5), and the
+  odds-uncertainty sentence. The live-refit line gains the slope
+  s.e. (0.11; fitted value at a typical TVL ±0.09 log units, ~x1.2).
+  The intercept s.e. (±0.82) is NOT quoted anywhere.
+- **Search F1–F3:** search now matches name, slug, category and
+  chains; the count line echoes the query; an empty result shows a
+  `No protocols match` row.
+- **Limits, RESEARCH.md only (0 dashboard bytes):** odds do not
+  validate out-of-time: fit on pre-2024 listings, both estimators
+  rank 2024+ listings at chance (AUC 0.49–0.51); the logit wins
+  Brier/log-loss on one cut and loses them on the other. Odds
+  calibration by decile is too noisy to quote (n ≈ 76 per decile,
+  binomial SE ≈ 5pp; the observed top-decile rate is 27–31% across
+  two 5-fold splits against ~34% predicted, and 43% in-sample). The
+  dashboard quotes the coarser fifth-level calibration instead, where
+  the gaps are within ~1 standard error on both splits.
+- **Screenshots:** all four retaken from the built out dir at
+  1440×1200 (board; Polymarket detail scrolled to the farm plan;
+  filtered Lending; ledger box open, centred). P3 changed the
+  "At a glance" line visible at the top of the ledger shot, so shot 4
+  was retaken, not reused.

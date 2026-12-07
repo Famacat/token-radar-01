@@ -1,0 +1,1784 @@
+[
+ {
+  "slug": "polymarket-international",
+  "odds_lo90": 0.24652946192605574,
+  "odds_hi90": 0.45350830720626845,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 3,
+  "cat_launched": 1
+ },
+ {
+  "slug": "veda",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "steakhouse-financial",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "usdd",
+  "odds_lo90": 0.1144598440875306,
+  "odds_hi90": 0.259469187735517,
+  "cell_n": 9,
+  "cell_launched": 0,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "bitfi-basis",
+  "odds_lo90": 0.20569851272781442,
+  "odds_hi90": 0.4424448103334481,
+  "cell_n": 12,
+  "cell_launched": 6,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "onre",
+  "odds_lo90": 0.16736330000165084,
+  "odds_hi90": 0.3643177309482383,
+  "cell_n": 11,
+  "cell_launched": 4,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "gauntlet",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "lofty",
+  "odds_lo90": 0.26367014452274073,
+  "odds_hi90": 0.5095662779606454,
+  "cell_n": 6,
+  "cell_launched": 1,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "opentrade",
+  "odds_lo90": 0.16736330000165084,
+  "odds_hi90": 0.3643177309482383,
+  "cell_n": 11,
+  "cell_launched": 4,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "lightning-network",
+  "odds_lo90": 0.1825373562044495,
+  "odds_hi90": 0.3633962580684413,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 3,
+  "cat_launched": 2
+ },
+ {
+  "slug": "cian-yield-layer",
+  "odds_lo90": 0.13998025805877864,
+  "odds_hi90": 0.3181907136180877,
+  "cell_n": 16,
+  "cell_launched": 5,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "plume-vaults",
+  "odds_lo90": 0.1429954160980804,
+  "odds_hi90": 0.34604000644317684,
+  "cell_n": 7,
+  "cell_launched": 2,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "upshift",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "b14g",
+  "odds_lo90": 0.16487255788514887,
+  "odds_hi90": 0.35402306793688937,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 6,
+  "cat_launched": 2
+ },
+ {
+  "slug": "defi-saver-asset-management",
+  "odds_lo90": 0.14593577027855992,
+  "odds_hi90": 0.23109691058105516,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 2,
+  "cat_launched": 0
+ },
+ {
+  "slug": "infinifi",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "symbiotic",
+  "odds_lo90": 0.12975550811157655,
+  "odds_hi90": 0.22852422480423515,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 1,
+  "cat_launched": 0
+ },
+ {
+  "slug": "r25",
+  "odds_lo90": 0.10481813186797889,
+  "odds_hi90": 0.3004564991319589,
+  "cell_n": 5,
+  "cell_launched": 1,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "figure-markets-prime",
+  "odds_lo90": 0.1289940256987883,
+  "odds_hi90": 0.26208760825849403,
+  "cell_n": 27,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "ember",
+  "odds_lo90": 0.16736330000165084,
+  "odds_hi90": 0.3643177309482383,
+  "cell_n": 11,
+  "cell_launched": 4,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "yuzu-money",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "figure-markets-exchange",
+  "odds_lo90": 0.15989169697757188,
+  "odds_hi90": 0.24127374310307204,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 1,
+  "cat_launched": 0
+ },
+ {
+  "slug": "exponent-yield-exchange",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "hive-protocol",
+  "odds_lo90": 0.10864450184242751,
+  "odds_hi90": 0.23310557861647507,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 8,
+  "cat_launched": 1
+ },
+ {
+  "slug": "aegis-yusd",
+  "odds_lo90": 0.20569851272781442,
+  "odds_hi90": 0.4424448103334481,
+  "cell_n": 12,
+  "cell_launched": 6,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "noon",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "flux-finance",
+  "odds_lo90": 0.20475743161971713,
+  "odds_hi90": 0.38380651293256457,
+  "cell_n": 23,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "tydro",
+  "odds_lo90": 0.1289940256987883,
+  "odds_hi90": 0.26208760825849403,
+  "cell_n": 27,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "lagoon",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "liminal-basis",
+  "odds_lo90": 0.20569851272781442,
+  "odds_hi90": 0.4424448103334481,
+  "cell_n": 12,
+  "cell_launched": 6,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "doppler-finance",
+  "odds_lo90": 0.1445458037756529,
+  "odds_hi90": 0.2331725779409162,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 3,
+  "cat_launched": 0
+ },
+ {
+  "slug": "saturn",
+  "odds_lo90": 0.09733414301059752,
+  "odds_hi90": 0.20525995553140483,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 2,
+  "cat_launched": 0
+ },
+ {
+  "slug": "noble",
+  "odds_lo90": 0.12957125940429842,
+  "odds_hi90": 0.2560063819574028,
+  "cell_n": 4,
+  "cell_launched": 0,
+  "cat_n": 8,
+  "cat_launched": 1
+ },
+ {
+  "slug": "zoo-finance",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "marginfi-lending",
+  "odds_lo90": 0.20475743161971713,
+  "odds_hi90": 0.38380651293256457,
+  "cell_n": 23,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "hyperithm",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "mellow-core",
+  "odds_lo90": 0.06316652306453074,
+  "odds_hi90": 0.18936836960633846,
+  "cell_n": 3,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "manta-cedefi",
+  "odds_lo90": 0.1761299895007989,
+  "odds_hi90": 0.4351041817075012,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "loopscale-lending",
+  "odds_lo90": 0.1289940256987883,
+  "odds_hi90": 0.26208760825849403,
+  "cell_n": 27,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "k3-capital",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "curvance",
+  "odds_lo90": 0.08306818027111494,
+  "odds_hi90": 0.21844182370228646,
+  "cell_n": 9,
+  "cell_launched": 1,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "reti-pooling",
+  "odds_lo90": 0.12435535029236522,
+  "odds_hi90": 0.28908598959480597,
+  "cell_n": 7,
+  "cell_launched": 2,
+  "cat_n": 11,
+  "cat_launched": 2
+ },
+ {
+  "slug": "avant-avusd",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "hylo-protocol",
+  "odds_lo90": 0.1734874768653804,
+  "odds_hi90": 0.36137487005076935,
+  "cell_n": 2,
+  "cell_launched": 1,
+  "cat_n": 4,
+  "cat_launched": 2
+ },
+ {
+  "slug": "anemoy-capital",
+  "odds_lo90": 0.16736330000165084,
+  "odds_hi90": 0.3643177309482383,
+  "cell_n": 11,
+  "cell_launched": 4,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "rocksolid-network",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "clearstar",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "extended-perps",
+  "odds_lo90": 0.10234532578607265,
+  "odds_hi90": 0.21080189566123167,
+  "cell_n": 6,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "strata-markets",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "mezo-earn",
+  "odds_lo90": 0.10791467884196132,
+  "odds_hi90": 0.2626437855534003,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 2,
+  "cat_launched": 1
+ },
+ {
+  "slug": "rockawayx",
+  "odds_lo90": 0.05159123173206672,
+  "odds_hi90": 0.12553913341506182,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "bouncebit-prime",
+  "odds_lo90": 0.20569851272781442,
+  "odds_hi90": 0.4424448103334481,
+  "cell_n": 12,
+  "cell_launched": 6,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "growihf",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "vishwa",
+  "odds_lo90": 0.1393646999527248,
+  "odds_hi90": 0.22581733596155382,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 4,
+  "cat_launched": 0
+ },
+ {
+  "slug": "solv-strategies",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "tori-finance",
+  "odds_lo90": 0.07644179055490337,
+  "odds_hi90": 0.21263823241061383,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "ipor-fusion",
+  "odds_lo90": 0.08581159448961774,
+  "odds_hi90": 0.2104983619908388,
+  "cell_n": 7,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "steer-protocol",
+  "odds_lo90": 0.1989136493063362,
+  "odds_hi90": 0.38706467202425876,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 8,
+  "cat_launched": 1
+ },
+ {
+  "slug": "theo-network-thusd",
+  "odds_lo90": 0.055532858243316725,
+  "odds_hi90": 0.16727016999036073,
+  "cell_n": 4,
+  "cell_launched": 1,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "plasma-one",
+  "odds_lo90": 0.15174019685921322,
+  "odds_hi90": 0.23833588688514945,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 2,
+  "cat_launched": 0
+ },
+ {
+  "slug": "rysk-v12",
+  "odds_lo90": 0.15874143928271606,
+  "odds_hi90": 0.24529910928194956,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 1,
+  "cat_launched": 0
+ },
+ {
+  "slug": "axis",
+  "odds_lo90": 0.07644179055490337,
+  "odds_hi90": 0.21263823241061383,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "arrakis-modular",
+  "odds_lo90": 0.09996346403551906,
+  "odds_hi90": 0.23499023136447483,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 8,
+  "cat_launched": 1
+ },
+ {
+  "slug": "mystic-finance-lending",
+  "odds_lo90": 0.1289940256987883,
+  "odds_hi90": 0.26208760825849403,
+  "cell_n": 27,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "vfat.io",
+  "odds_lo90": 0.11743414561696533,
+  "odds_hi90": 0.2941694066240831,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "privacy-pools-v1",
+  "odds_lo90": 0.20020344668745557,
+  "odds_hi90": 0.4618526719675829,
+  "cell_n": 2,
+  "cell_launched": 1,
+  "cat_n": 4,
+  "cat_launched": 3
+ },
+ {
+  "slug": "templar-lending",
+  "odds_lo90": 0.1289940256987883,
+  "odds_hi90": 0.26208760825849403,
+  "cell_n": 27,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "bucket-cdp",
+  "odds_lo90": 0.1746806490335602,
+  "odds_hi90": 0.3845345676305519,
+  "cell_n": 6,
+  "cell_launched": 2,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "circle-gateway",
+  "odds_lo90": 0.06590397230347877,
+  "odds_hi90": 0.2052264232680072,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 7,
+  "cat_launched": 4
+ },
+ {
+  "slug": "rif-on-chain",
+  "odds_lo90": 0.14281555125788012,
+  "odds_hi90": 0.3441196495381262,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 4,
+  "cat_launched": 2
+ },
+ {
+  "slug": "set-protocol",
+  "odds_lo90": 0.17806532418921012,
+  "odds_hi90": 0.40683853417455584,
+  "cell_n": 6,
+  "cell_launched": 3,
+  "cat_n": 6,
+  "cat_launched": 3
+ },
+ {
+  "slug": "origami-finance",
+  "odds_lo90": 0.12032453752320163,
+  "odds_hi90": 0.27385058057957185,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 6,
+  "cat_launched": 1
+ },
+ {
+  "slug": "firelight",
+  "odds_lo90": 0.09274170140061147,
+  "odds_hi90": 0.1981696600314915,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 2,
+  "cat_launched": 0
+ },
+ {
+  "slug": "makina",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "lulo",
+  "odds_lo90": 0.11743414561696533,
+  "odds_hi90": 0.2941694066240831,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "valos",
+  "odds_lo90": 0.055532858243316725,
+  "odds_hi90": 0.16727016999036073,
+  "cell_n": 4,
+  "cell_launched": 1,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "hyperbeat-earn",
+  "odds_lo90": 0.13998025805877864,
+  "odds_hi90": 0.3181907136180877,
+  "cell_n": 16,
+  "cell_launched": 5,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "theo-network-thbill",
+  "odds_lo90": 0.16736330000165084,
+  "odds_hi90": 0.3643177309482383,
+  "cell_n": 11,
+  "cell_launched": 4,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "current",
+  "odds_lo90": 0.08306818027111494,
+  "odds_hi90": 0.21844182370228646,
+  "cell_n": 9,
+  "cell_launched": 1,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "katana-pre-launch",
+  "odds_lo90": 0.15369151668562725,
+  "odds_hi90": 0.30927317541556315,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 5,
+  "cat_launched": 1
+ },
+ {
+  "slug": "project-0",
+  "odds_lo90": 0.08306818027111494,
+  "odds_hi90": 0.21844182370228646,
+  "cell_n": 9,
+  "cell_launched": 1,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "bitlayer-ybtc-family",
+  "odds_lo90": 0.1393646999527248,
+  "odds_hi90": 0.22581733596155382,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 4,
+  "cat_launched": 0
+ },
+ {
+  "slug": "adrastea-validator",
+  "odds_lo90": 0.12435535029236522,
+  "odds_hi90": 0.28908598959480597,
+  "cell_n": 7,
+  "cell_launched": 2,
+  "cat_n": 11,
+  "cat_launched": 2
+ },
+ {
+  "slug": "sygnum-fiusd-liquidity-fund",
+  "odds_lo90": 0.1429954160980804,
+  "odds_hi90": 0.34604000644317684,
+  "cell_n": 7,
+  "cell_launched": 2,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "estate-protocol",
+  "odds_lo90": 0.1429954160980804,
+  "odds_hi90": 0.34604000644317684,
+  "cell_n": 7,
+  "cell_launched": 2,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "felix-vaults",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "plasma-saving-vaults",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "xion-finance",
+  "odds_lo90": 0.12957125940429842,
+  "odds_hi90": 0.2560063819574028,
+  "cell_n": 4,
+  "cell_launched": 0,
+  "cat_n": 8,
+  "cat_launched": 1
+ },
+ {
+  "slug": "stablehodl",
+  "odds_lo90": 0.21749803085847205,
+  "odds_hi90": 0.41180184522271907,
+  "cell_n": 19,
+  "cell_launched": 5,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "syntropia",
+  "odds_lo90": 0.13998025805877864,
+  "odds_hi90": 0.3181907136180877,
+  "cell_n": 16,
+  "cell_launched": 5,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "shift-defi",
+  "odds_lo90": 0.07217057789884286,
+  "odds_hi90": 0.1952624320500189,
+  "cell_n": 6,
+  "cell_launched": 1,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "agni-finance",
+  "odds_lo90": 0.1440488005803394,
+  "odds_hi90": 0.28760966466038246,
+  "cell_n": 24,
+  "cell_launched": 3,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "tulipa-capital",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "superearn",
+  "odds_lo90": 0.1415526209253465,
+  "odds_hi90": 0.3397052516496575,
+  "cell_n": 5,
+  "cell_launched": 1,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "3jane-lending",
+  "odds_lo90": 0.16023639556427735,
+  "odds_hi90": 0.2407752965845169,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 1,
+  "cat_launched": 0
+ },
+ {
+  "slug": "avant-aveth",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "re7-labs",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "yieldfi",
+  "odds_lo90": 0.13998025805877864,
+  "odds_hi90": 0.3181907136180877,
+  "cell_n": 16,
+  "cell_launched": 5,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "felix-cdp",
+  "odds_lo90": 0.1144598440875306,
+  "odds_hi90": 0.259469187735517,
+  "cell_n": 9,
+  "cell_launched": 0,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "paimon",
+  "odds_lo90": 0.10481813186797889,
+  "odds_hi90": 0.3004564991319589,
+  "cell_n": 5,
+  "cell_launched": 1,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "nonce-capital",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "project-x",
+  "odds_lo90": 0.08829781977245184,
+  "odds_hi90": 0.18027501710845714,
+  "cell_n": 32,
+  "cell_launched": 5,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "fstswap",
+  "odds_lo90": 0.1440488005803394,
+  "odds_hi90": 0.28760966466038246,
+  "cell_n": 24,
+  "cell_launched": 3,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "native-credit-pool",
+  "odds_lo90": 0.10793476322210219,
+  "odds_hi90": 0.242144718334745,
+  "cell_n": 11,
+  "cell_launched": 2,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "neutral-trade",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "binaryx-platform",
+  "odds_lo90": 0.1429954160980804,
+  "odds_hi90": 0.34604000644317684,
+  "cell_n": 7,
+  "cell_launched": 2,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "bittensor-dtao",
+  "odds_lo90": 0.026944807256203906,
+  "odds_hi90": 0.07482149184042167,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "chain-fusion",
+  "odds_lo90": 0.11598467952262655,
+  "odds_hi90": 0.21987774686836026,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 3,
+  "cat_launched": 0
+ },
+ {
+  "slug": "drakewell",
+  "odds_lo90": 0.07644179055490337,
+  "odds_hi90": 0.21263823241061383,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 21,
+  "cat_launched": 8
+ },
+ {
+  "slug": "defindex",
+  "odds_lo90": 0.08477085471427306,
+  "odds_hi90": 0.25839544810469883,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "ultrayield-vaults",
+  "odds_lo90": 0.10915877369760857,
+  "odds_hi90": 0.2210714039669277,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "stellar-defi-hub",
+  "odds_lo90": 0.05089762698813423,
+  "odds_hi90": 0.12835595330262872,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 5,
+  "cat_launched": 1
+ },
+ {
+  "slug": "predict-fun",
+  "odds_lo90": 0.12813358010313516,
+  "odds_hi90": 0.2966167816915919,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 3,
+  "cat_launched": 1
+ },
+ {
+  "slug": "qearn",
+  "odds_lo90": 0.12435535029236522,
+  "odds_hi90": 0.28908598959480597,
+  "cell_n": 7,
+  "cell_launched": 2,
+  "cat_n": 11,
+  "cat_launched": 2
+ },
+ {
+  "slug": "d2-finance",
+  "odds_lo90": 0.08581159448961774,
+  "odds_hi90": 0.2104983619908388,
+  "cell_n": 7,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "aftermath-aflp",
+  "odds_lo90": 0.1415526209253465,
+  "odds_hi90": 0.3397052516496575,
+  "cell_n": 5,
+  "cell_launched": 1,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "apex-omni",
+  "odds_lo90": 0.07946107885636856,
+  "odds_hi90": 0.19785592290270881,
+  "cell_n": 4,
+  "cell_launched": 1,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "nado-spot",
+  "odds_lo90": 0.05501966328108956,
+  "odds_hi90": 0.14488681352683527,
+  "cell_n": 11,
+  "cell_launched": 0,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "fira",
+  "odds_lo90": 0.08306818027111494,
+  "odds_hi90": 0.21844182370228646,
+  "cell_n": 9,
+  "cell_launched": 1,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "bend",
+  "odds_lo90": 0.1289940256987883,
+  "odds_hi90": 0.26208760825849403,
+  "cell_n": 27,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "katana-dex",
+  "odds_lo90": 0.1440488005803394,
+  "odds_hi90": 0.28760966466038246,
+  "cell_n": 24,
+  "cell_launched": 3,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "syncswap",
+  "odds_lo90": 0.1440488005803394,
+  "odds_hi90": 0.28760966466038246,
+  "cell_n": 24,
+  "cell_launched": 3,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "goose",
+  "odds_lo90": 0.1155911371951688,
+  "odds_hi90": 0.21110391899605696,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 3,
+  "cat_launched": 0
+ },
+ {
+  "slug": "abstract",
+  "odds_lo90": 0.12957125940429842,
+  "odds_hi90": 0.2560063819574028,
+  "cell_n": 4,
+  "cell_launched": 0,
+  "cat_n": 8,
+  "cat_launched": 1
+ },
+ {
+  "slug": "metalx-swap",
+  "odds_lo90": 0.1440488005803394,
+  "odds_hi90": 0.28760966466038246,
+  "cell_n": 24,
+  "cell_launched": 3,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "xrpl-dex",
+  "odds_lo90": 0.07006765378819277,
+  "odds_hi90": 0.169733481918281,
+  "cell_n": 16,
+  "cell_launched": 2,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "kava-mint",
+  "odds_lo90": 0.1144598440875306,
+  "odds_hi90": 0.259469187735517,
+  "cell_n": 9,
+  "cell_launched": 0,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "boros",
+  "odds_lo90": 0.15663477734334746,
+  "odds_hi90": 0.24453984743639945,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 1,
+  "cat_launched": 0
+ },
+ {
+  "slug": "bima-cdp",
+  "odds_lo90": 0.1144598440875306,
+  "odds_hi90": 0.259469187735517,
+  "cell_n": 9,
+  "cell_launched": 0,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "defa-by-invoicemate",
+  "odds_lo90": 0.10481813186797889,
+  "odds_hi90": 0.3004564991319589,
+  "cell_n": 5,
+  "cell_launched": 1,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "decibel",
+  "odds_lo90": 0.06369337104174376,
+  "odds_hi90": 0.1675186506378337,
+  "cell_n": 5,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "nucleus",
+  "odds_lo90": 0.13998025805877864,
+  "odds_hi90": 0.3181907136180877,
+  "cell_n": 16,
+  "cell_launched": 5,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "vesu",
+  "odds_lo90": 0.10793476322210219,
+  "odds_hi90": 0.242144718334745,
+  "cell_n": 11,
+  "cell_launched": 2,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "usdcx",
+  "odds_lo90": 0.05101022732863852,
+  "odds_hi90": 0.1011446132429868,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 2,
+  "cat_launched": 0
+ },
+ {
+  "slug": "granite",
+  "odds_lo90": 0.1289940256987883,
+  "odds_hi90": 0.26208760825849403,
+  "cell_n": 27,
+  "cell_launched": 6,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "nuva",
+  "odds_lo90": 0.07217057789884286,
+  "odds_hi90": 0.1952624320500189,
+  "cell_n": 6,
+  "cell_launched": 1,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "gmx-solana",
+  "odds_lo90": 0.06369337104174376,
+  "odds_hi90": 0.1675186506378337,
+  "cell_n": 5,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "phoenix-perp",
+  "odds_lo90": 0.06369337104174376,
+  "odds_hi90": 0.1675186506378337,
+  "cell_n": 5,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "stellar-dex",
+  "odds_lo90": 0.08829781977245184,
+  "odds_hi90": 0.18027501710845714,
+  "cell_n": 32,
+  "cell_launched": 5,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "risex",
+  "odds_lo90": 0.06369337104174376,
+  "odds_hi90": 0.1675186506378337,
+  "cell_n": 5,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "perena-vaults",
+  "odds_lo90": 0.06316652306453074,
+  "odds_hi90": 0.18936836960633846,
+  "cell_n": 3,
+  "cell_launched": 1,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "hakutora",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "9summits",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "exponent-risk-tranching",
+  "odds_lo90": 0.07217057789884286,
+  "odds_hi90": 0.1952624320500189,
+  "cell_n": 6,
+  "cell_launched": 1,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "3f",
+  "odds_lo90": 0.04722373039774816,
+  "odds_hi90": 0.12024595157610354,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 6,
+  "cat_launched": 1
+ },
+ {
+  "slug": "strato-cdp",
+  "odds_lo90": 0.06899542487705922,
+  "odds_hi90": 0.19911521514312377,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "snuggle",
+  "odds_lo90": 0.08045017283435445,
+  "odds_hi90": 0.2105578474121646,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 8,
+  "cat_launched": 1
+ },
+ {
+  "slug": "flying-tulip-ftusd",
+  "odds_lo90": 0.08477085471427306,
+  "odds_hi90": 0.25839544810469883,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 23,
+  "cat_launched": 5
+ },
+ {
+  "slug": "reya-perps",
+  "odds_lo90": 0.07946107885636856,
+  "odds_hi90": 0.19785592290270881,
+  "cell_n": 4,
+  "cell_launched": 1,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "galaxy-curation",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "byreal",
+  "odds_lo90": 0.08829781977245184,
+  "odds_hi90": 0.18027501710845714,
+  "cell_n": 32,
+  "cell_launched": 5,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "turboflow-perps",
+  "odds_lo90": 0.10234532578607265,
+  "odds_hi90": 0.21080189566123167,
+  "cell_n": 6,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "btcfi-cdp",
+  "odds_lo90": 0.09275764489885668,
+  "odds_hi90": 0.24999228887175437,
+  "cell_n": 2,
+  "cell_launched": 1,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "tempo-stablecoin-dex",
+  "odds_lo90": 0.05501966328108956,
+  "odds_hi90": 0.14488681352683527,
+  "cell_n": 11,
+  "cell_launched": 0,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "armitage-by-wintermute",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "arcus-perps",
+  "odds_lo90": 0.03170723147716758,
+  "odds_hi90": 0.0820221173045539,
+  "cell_n": 6,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "manifest-trade",
+  "odds_lo90": 0.07006765378819277,
+  "odds_hi90": 0.169733481918281,
+  "cell_n": 16,
+  "cell_launched": 2,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "mev-capital",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "monolith-market",
+  "odds_lo90": 0.06899542487705922,
+  "odds_hi90": 0.19911521514312377,
+  "cell_n": 2,
+  "cell_launched": 0,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "azverse-perps",
+  "odds_lo90": 0.03170723147716758,
+  "odds_hi90": 0.0820221173045539,
+  "cell_n": 6,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "block-analitica",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "keyrock",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "mezzanine",
+  "odds_lo90": 0.07217057789884286,
+  "odds_hi90": 0.1952624320500189,
+  "cell_n": 6,
+  "cell_launched": 1,
+  "cat_n": 39,
+  "cat_launched": 13
+ },
+ {
+  "slug": "antarctic",
+  "odds_lo90": 0.06369337104174376,
+  "odds_hi90": 0.1675186506378337,
+  "cell_n": 5,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "alphagrowth",
+  "odds_lo90": 0.08954694143571727,
+  "odds_hi90": 0.15904067174182873,
+  "cell_n": 16,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "gami-labs",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "valantis-sthype-restaking",
+  "odds_lo90": 0.0532450898372701,
+  "odds_hi90": 0.15956069885826613,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 6,
+  "cat_launched": 2
+ },
+ {
+  "slug": "vault-street",
+  "odds_lo90": 0.055532858243316725,
+  "odds_hi90": 0.16727016999036073,
+  "cell_n": 4,
+  "cell_launched": 1,
+  "cat_n": 33,
+  "cat_launched": 9
+ },
+ {
+  "slug": "tau-labs",
+  "odds_lo90": 0.05159123173206672,
+  "odds_hi90": 0.12553913341506182,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "stellar-amm",
+  "odds_lo90": 0.05501966328108956,
+  "odds_hi90": 0.14488681352683527,
+  "cell_n": 11,
+  "cell_launched": 0,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "fluxion-network",
+  "odds_lo90": 0.05501966328108956,
+  "odds_hi90": 0.14488681352683527,
+  "cell_n": 11,
+  "cell_launched": 0,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "agua",
+  "odds_lo90": 0.03266389526362562,
+  "odds_hi90": 0.09267267624348104,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "anthias-labs",
+  "odds_lo90": 0.05159123173206672,
+  "odds_hi90": 0.12553913341506182,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "exponent-strategy-vaults",
+  "odds_lo90": 0.03266389526362562,
+  "odds_hi90": 0.09267267624348104,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "vena-finance",
+  "odds_lo90": 0.0423959284421409,
+  "odds_hi90": 0.1104229000651748,
+  "cell_n": 5,
+  "cell_launched": 0,
+  "cat_n": 75,
+  "cat_launched": 15
+ },
+ {
+  "slug": "metric-v1",
+  "odds_lo90": 0.026944807256203906,
+  "odds_hi90": 0.07482149184042167,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "t3tris-finance",
+  "odds_lo90": 0.03266389526362562,
+  "odds_hi90": 0.09267267624348104,
+  "cell_n": 3,
+  "cell_launched": 0,
+  "cat_n": 29,
+  "cat_launched": 3
+ },
+ {
+  "slug": "y10k-capital",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "flowdesk",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "bisonfi",
+  "odds_lo90": 0.026944807256203906,
+  "odds_hi90": 0.07482149184042167,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "subfrost",
+  "odds_lo90": 0.04598071550796768,
+  "odds_hi90": 0.0922762044483542,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 3,
+  "cat_launched": 0
+ },
+ {
+  "slug": "waterline",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "august-digital",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "gamma-research",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "nemo-trading",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "swan-dao",
+  "odds_lo90": 0.03591454457258035,
+  "odds_hi90": 0.10656716209634996,
+  "cell_n": 1,
+  "cell_launched": 0,
+  "cat_n": 20,
+  "cat_launched": 3
+ },
+ {
+  "slug": "syntetika",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "tessera-v",
+  "odds_lo90": 0.026944807256203906,
+  "odds_hi90": 0.07482149184042167,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "bulk",
+  "odds_lo90": 0.03170723147716758,
+  "odds_hi90": 0.0820221173045539,
+  "cell_n": 6,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "hertzflow",
+  "odds_lo90": 0.03170723147716758,
+  "odds_hi90": 0.0820221173045539,
+  "cell_n": 6,
+  "cell_launched": 0,
+  "cat_n": 26,
+  "cat_launched": 2
+ },
+ {
+  "slug": "sharpbyte-capital",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "icarus-cl",
+  "odds_lo90": 0.026944807256203906,
+  "odds_hi90": 0.07482149184042167,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "pangolins",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "temple",
+  "odds_lo90": 0.026944807256203906,
+  "odds_hi90": 0.07482149184042167,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "goonfi",
+  "odds_lo90": 0.026944807256203906,
+  "odds_hi90": 0.07482149184042167,
+  "cell_n": 16,
+  "cell_launched": 1,
+  "cat_n": 99,
+  "cat_launched": 11
+ },
+ {
+  "slug": "loopscale-curation",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "damm-capital",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ },
+ {
+  "slug": "monarq",
+  "odds_lo90": 0.027238409841807486,
+  "odds_hi90": 0.05949747439378763,
+  "cell_n": 19,
+  "cell_launched": 0,
+  "cat_n": 39,
+  "cat_launched": 1
+ }
+]

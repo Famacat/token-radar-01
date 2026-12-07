@@ -3,9 +3,10 @@
 // The model turns a protocol's own DefiLlama figures into one number, the
 // expected value of a token it has not issued yet:
 //
-//   value_if_launched = 10 ^ (3.6743 + 0.4343 x log10(TVL))
-//   token_odds        = smoothed launch rate for the protocol's category
-//                       and age band, from the snapshot's own launch record
+//   value_if_launched = 10 ^ (3.6784 + 0.4339 x log10(TVL))
+//   token_odds        = ridge logistic regression on the protocol's
+//                       category + age band, fitted on the snapshot's
+//                       own launch record (lambda 3)
 //   implied value     = value_if_launched x token_odds
 //
 // The value formula is a Huber robust log-log fit on the 93 live-token
@@ -17,9 +18,14 @@
 // held-out (adding them cuts the held-out rank correlation from 0.33 to
 // 0.20). Age still matters — it predicts whether a token launches at all
 // (3% under 180 days, 29% past 3 years) — so it lives in the odds.
-// The odds are validated held-out on all 758 protocols (AUC 0.586, Brier
-// 0.1530 against 0.1539 for the constant global rate): a real but modest
-// signal, smoothed toward the global launch rate of 0.190.
+// The odds are a ridge logistic regression on one-hot category + age
+// band (lambda 3), fitted at build time on all 758 protocols —
+// it beats the old Laplace-smoothed cell rates on every metric on
+// three 5-fold splits (AUC 0.63 vs 0.58, Brier 0.148 vs 0.153, against
+// 0.154 for the constant global rate of 0.190): still weak, but a real
+// improvement, and the cell table it replaces overfitted cell noise
+// (a 0/16 cell is weak evidence, not strong — P(0/16) = 0.66 under
+// the category rate). See RESEARCH.md for the CV table and the limits.
 //
 // Age counts whole days from listed_at to the snapshot date; a protocol
 // with no listing date counts as 365 days old. A protocol records a live
@@ -50,11 +56,11 @@
 
 export const MODEL_VERSION = 'radar-3';
 /** Intercept of the fitted log-log value model (Huber fit, n=93). */
-export const FIT_INTERCEPT = 3.6743;
+export const FIT_INTERCEPT = 3.6784;
 /** Slope of log10(TVL) in the fitted value model. */
-export const FIT_LOG_TVL_SLOPE = 0.4343;
-/** Laplace smoothing strength for the launch odds. */
-export const ODDS_ALPHA = 10;
+export const FIT_LOG_TVL_SLOPE = 0.4339;
+/** Ridge penalty (lambda) for the launch-odds logistic regression. */
+export const ODDS_LOGIT_LAMBDA = 3;
 /** Age-band edges in days: bands are <180, 180-365, 365-730, 730-1095, 1095+. */
 export const AGE_BAND_EDGES: readonly number[] = [180, 365, 730, 1095];
 export const UNKNOWN_AGE_DAYS = 365;
@@ -130,8 +136,8 @@ export interface BoardRow extends ScoredProtocol {
   /**
    * Everything the dashboard needs to re-price every row from the raw
    * fields, attached to the first row only (same ride as the ledger and
-   * the KPI strip): the fitted coefficients, the odds table, the age-band
-   * edges and the smoothing strength — so the page can check the board
+   * the KPI strip): the fitted coefficients, the odds-model
+   * coefficients, the age-band edges — so the page can check the board
    * against the model itself, live.
    */
   rederive?: RederiveData;
@@ -221,109 +227,214 @@ export function ageBand(ageDays: number): number {
   return band;
 }
 
-/** Launch counts behind the odds, grouped three ways. */
-export interface OddsTable {
-  globalRate: number;
-  byCategoryAge: Map<string, { live: number; total: number }>;
-  byCategory: Map<string, { live: number; total: number }>;
-  byAgeBand: Map<number, { live: number; total: number }>;
+/**
+ * The fitted launch-odds model: a ridge logistic regression on
+ * one-hot category + age band. Fitted at build time on all 758
+ * snapshot protocols (see fitOddsLogit); the dashboard re-derives
+ * every row's odds from these coefficients, so the model is
+ * reproducible from its own code — no table of smoothed rates.
+ */
+export interface OddsLogitFit {
+  /** Sorted category list (the design's one-hot order). */
+  categories: string[];
+  /** One coefficient per category, in categories order. */
+  catCoefs: number[];
+  /** One coefficient per age band (0..4). */
+  bandCoefs: number[];
+  /** Intercept. */
+  intercept: number;
+  /** IRLS iterations used (6 on the full snapshot). */
+  iters: number;
 }
 
-function tally(into: Map<string | number, { live: number; total: number }>, key: string | number, launched: boolean): void {
-  const slot = into.get(key) ?? { live: 0, total: 0 };
-  slot.total += 1;
-  if (launched) slot.live += 1;
-  into.set(key, slot);
+/** Solve a small dense linear system by Gaussian elimination with
+ * partial pivoting (same routine as the odds research script). */
+function solveLinear(A: number[][], b: number[]): number[] {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]!]);
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let rr = c + 1; rr < n; rr++) {
+      if (Math.abs(M[rr]![c]!) > Math.abs(M[piv]![c]!)) piv = rr;
+    }
+    [M[c], M[piv]] = [M[piv]!, M[c]!];
+    const d = M[c]![c]!;
+    if (Math.abs(d) < 1e-12) continue;
+    for (let rr = c + 1; rr < n; rr++) {
+      const f = M[rr]![c]! / d;
+      if (f === 0) continue;
+      for (let cc = c; cc <= n; cc++) M[rr]![cc]! -= f * M[c]![cc]!;
+    }
+  }
+  const x = new Array<number>(n).fill(0);
+  for (let c = n - 1; c >= 0; c--) {
+    let s = M[c]![n]!;
+    for (let cc = c + 1; cc < n; cc++) s -= M[c]![cc]! * x[cc]!;
+    x[c] = Math.abs(M[c]![c]!) < 1e-12 ? 0 : s / M[c]![c]!;
+  }
+  return x;
 }
 
 /**
- * Count, over every protocol in the snapshot, how often a token has
- * launched — by (category, age band), by category, and by age band — and
- * the overall launch rate. A protocol counts as launched when the
- * snapshot records a market cap for it.
+ * Fit the launch-odds model: ridge logistic regression (IRLS, up to
+ * 25 iterations, 1e-8 tolerance) on one-hot category + age band, with
+ * the intercept unpenalised. A protocol counts as launched when the
+ * snapshot records a market cap for it. The design is exactly the
+ * odds research script's (odds-reprice.mjs): categories sorted, one
+ * band column, intercept last; beta starts at 0 with the intercept
+ * at log(global rate / (1 - global rate)). On the full snapshot the
+ * fit converges in 6 iterations to intercept -1.5335 and the
+ * coefficients in odds-reprice.json (verified to 4 decimals by the
+ * build's own verify step).
  */
-export function buildOddsTable(protocols: ProtocolInput[], asOf: string): OddsTable {
-  const byCategoryAge = new Map<string, { live: number; total: number }>();
-  const byCategory = new Map<string, { live: number; total: number }>();
-  const byAgeBand = new Map<number, { live: number; total: number }>();
-  let launched = 0;
-  for (const p of protocols) {
-    const isLaunched = p.mcap_usd !== null;
-    if (isLaunched) launched += 1;
-    const cat = p.category === null ? '(none)' : p.category;
-    const band = ageBand(daysBetween(p.listed_at, asOf));
-    tally(byCategoryAge, `${cat}|${band}`, isLaunched);
-    tally(byCategory, cat, isLaunched);
-    tally(byAgeBand, band, isLaunched);
+export function fitOddsLogit(
+  protocols: ProtocolInput[],
+  asOf: string,
+  lambda: number = ODDS_LOGIT_LAMBDA,
+): OddsLogitFit {
+  const rows = protocols.map((p) => ({
+    cat: p.category === null ? '(none)' : p.category,
+    band: ageBand(daysBetween(p.listed_at, asOf)),
+    y: p.mcap_usd !== null ? 1 : 0,
+  }));
+  const categories = [...new Set(rows.map((r) => r.cat))].sort();
+  const catIdx = new Map(categories.map((c, i) => [c, i]));
+  const P = categories.length + 5 + 1;
+  const design = (r: { cat: string; band: number }): number[] => {
+    const x = new Array<number>(P).fill(0);
+    x[catIdx.get(r.cat)!] = 1;
+    x[categories.length + r.band] = 1;
+    x[P - 1] = 1;
+    return x;
+  };
+  const X = rows.map(design);
+  const y = rows.map((r) => r.y);
+  const n = X.length;
+  const globalRate = y.reduce((s, v) => s + v, 0) / n;
+  const beta = new Array<number>(P).fill(0);
+  beta[P - 1] = Math.log(globalRate / (1 - globalRate));
+  let iters = 0;
+  for (let it = 0; it < 25; it++) {
+    iters = it + 1;
+    const g = new Array<number>(P).fill(0);
+    const H = Array.from({ length: P }, () => new Array<number>(P).fill(0));
+    let maxStep = 0;
+    for (let i = 0; i < n; i++) {
+      let eta = 0;
+      for (let j = 0; j < P; j++) eta += X[i]![j]! * beta[j]!;
+      const p = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, eta))));
+      const w = Math.max(p * (1 - p), 1e-6);
+      const resid = y[i]! - p;
+      for (let j = 0; j < P; j++) {
+        if (X[i]![j] === 0) continue;
+        g[j]! += X[i]![j]! * resid;
+        for (let k = 0; k < P; k++) {
+          if (X[i]![k] === 0) continue;
+          H[j]![k]! += X[i]![j]! * X[i]![k]! * w;
+        }
+      }
+    }
+    for (let j = 0; j < P - 1; j++) {
+      H[j]![j]! += lambda;
+      g[j]! -= lambda * beta[j]!;
+    }
+    const step = solveLinear(H, g);
+    for (let j = 0; j < P; j++) {
+      beta[j]! += step[j]!;
+      maxStep = Math.max(maxStep, Math.abs(step[j]!));
+    }
+    if (maxStep < 1e-8) break;
   }
   return {
-    globalRate: protocols.length > 0 ? launched / protocols.length : 0,
-    byCategoryAge,
-    byCategory,
-    byAgeBand,
+    categories,
+    catCoefs: categories.map((_, i) => beta[i]!),
+    bandCoefs: [0, 1, 2, 3, 4].map((b) => beta[categories.length + b]!),
+    intercept: beta[P - 1]!,
+    iters,
   };
 }
 
 /**
- * The chance this protocol launches a token: the smoothed launch rate
- * for its (category, age band) when that cell has at least 8 protocols,
- * else its category rate (at least 10), else its age-band rate, else the
- * global rate. Smoothing pulls every rate toward the global rate.
+ * The chance this protocol launches a token: sigmoid(intercept +
+ * category coefficient + age-band coefficient) from the fitted
+ * ridge logit. A category the fit never saw (impossible on the
+ * snapshot the fit ran on, but possible in principle) contributes
+ * 0. The eta order — intercept, category, band — is the same
+ * expression the dashboard port uses, so the two agree bit for bit.
  */
-export function tokenOdds(protocol: ProtocolInput, table: OddsTable, asOf: string): number {
-  const smooth = (live: number, total: number): number =>
-    (live + ODDS_ALPHA * table.globalRate) / (total + ODDS_ALPHA);
+export function logitOdds(
+  protocol: ProtocolInput,
+  fit: OddsLogitFit,
+  asOf: string,
+): number {
   const cat = protocol.category === null ? '(none)' : protocol.category;
   const band = ageBand(daysBetween(protocol.listed_at, asOf));
-  const cell = table.byCategoryAge.get(`${cat}|${band}`);
-  if (cell !== undefined && cell.total >= 8) return smooth(cell.live, cell.total);
-  const byCat = table.byCategory.get(cat);
-  if (byCat !== undefined && byCat.total >= 10) return smooth(byCat.live, byCat.total);
-  const byAge = table.byAgeBand.get(band);
-  if (byAge !== undefined) return smooth(byAge.live, byAge.total);
-  return table.globalRate;
+  const ci = fit.categories.indexOf(cat);
+  const catCoef = ci < 0 ? 0 : fit.catCoefs[ci]!;
+  const eta = fit.intercept + catCoef + fit.bandCoefs[band]!;
+  return 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, eta))));
 }
 
 /**
- * The odds table as plain JSON, so the dashboard can re-derive every
- * row's value from the raw fields (TVL, category, listed_at) without
- * any build-time numbers smuggled in. byBand is indexed by age band
- * (0..4); missing bands are [0, 0].
+ * The fitted odds coefficients as plain JSON, so the dashboard can
+ * re-derive every row's odds from the raw fields (category,
+ * listed_at) without any build-time numbers smuggled in. Full
+ * precision — no rounding: the implied value is floor(value x odds),
+ * so even a 1e-6 rounding could flip a dollar at a boundary.
  */
-export interface SerializedOddsTable {
-  globalRate: number;
-  byCatAge: Record<string, [number, number]>;
-  byCat: Record<string, [number, number]>;
-  byBand: [number, number][];
+export interface SerializedOddsLogit {
+  intercept: number;
+  bandCoefs: number[];
+  catCoefs: Record<string, number>;
+  categories: string[];
 }
 
-export function serializeOddsTable(table: OddsTable): SerializedOddsTable {
-  const byCatAge: Record<string, [number, number]> = {};
-  for (const [k, v] of table.byCategoryAge) byCatAge[k] = [v.live, v.total];
-  const byCat: Record<string, [number, number]> = {};
-  for (const [k, v] of table.byCategory) byCat[k] = [v.live, v.total];
-  const byBand: [number, number][] = [];
-  for (let b = 0; b <= AGE_BAND_EDGES.length; b += 1) {
-    const v = table.byAgeBand.get(b);
-    byBand.push(v === undefined ? [0, 0] : [v.live, v.total]);
-  }
-  return { globalRate: table.globalRate, byCatAge, byCat, byBand };
+export function serializeOddsLogit(fit: OddsLogitFit): SerializedOddsLogit {
+  const catCoefs: Record<string, number> = {};
+  fit.categories.forEach((c, i) => {
+    catCoefs[c] = fit.catCoefs[i]!;
+  });
+  return {
+    intercept: fit.intercept,
+    bandCoefs: [...fit.bandCoefs],
+    catCoefs,
+    categories: [...fit.categories],
+  };
 }
 
 /**
  * Everything the dashboard needs to re-price a row from its raw
- * fields: the fitted coefficients, the smoothing strength, the age-band
- * edges, the unknown-age fallback, and the serialized odds table.
- * Honest limit: this is the fitted coefficients, not a live re-fit —
- * the Huber fit itself runs only at build time (see README).
+ * fields: the fitted coefficients, the age-band edges, the
+ * unknown-age fallback, and the fitted odds-model coefficients.
+ * Since v11 it also carries the 93 fit points (compact 6dp arrays of
+ * [log10 TVL, log10 mcap]), so the page refits the value model live
+ * in the browser and shows the refitted coefficients next to the
+ * shipped ones — the fit itself now runs on the page, not only at
+ * build time. Since v12 the odds are the ridge-logit coefficients
+ * (intercept, 5 band coefficients, 53 category coefficients), not
+ * the old Laplace counts table: the page predicts the odds with the
+ * same sigmoid the build uses.
  */
 export interface RederiveData {
   fitIntercept: number;
   fitSlope: number;
-  oddsAlpha: number;
   ageBandEdges: number[];
   unknownAgeDays: number;
-  odds: SerializedOddsTable;
+  odds: SerializedOddsLogit;
+  /** The 93 fit points as [log10 TVL, log10 mcap] pairs at 6dp. */
+  fitPoints: [number, number][];
+}
+
+/**
+ * The 93 fit points as compact JSON: [log10 TVL, log10 mcap] pairs
+ * rounded to 6dp. 1,836 bytes — the refit from these rounded points
+ * still recovers the shipped constants to 4 decimals (verified by
+ * the full-refit experiment and by verify-rederive.mjs).
+ */
+export function serializeFitPoints(
+  points: { x: number; y: number }[],
+): [number, number][] {
+  return points.map((p) => [+p.x.toFixed(6), +p.y.toFixed(6)]);
 }
 
 /** A protocol is live when the snapshot records a market cap for it. */
@@ -335,10 +446,10 @@ export function isLive(protocol: ProtocolInput): boolean {
 export function scoreProtocol(
   protocol: ProtocolInput,
   asOf: string,
-  oddsTable: OddsTable,
+  oddsFit: OddsLogitFit,
 ): ScoredProtocol {
   const value = valueIfLaunched(protocol);
-  const odds = tokenOdds(protocol, oddsTable, asOf);
+  const odds = logitOdds(protocol, oddsFit, asOf);
   return {
     ...protocol,
     token_status: isLive(protocol) ? 'live' : 'pre-token',
@@ -975,10 +1086,15 @@ function medianOf(values: number[]): number {
 /**
  * Huber robust fit of log10(mcap) on log10(TVL): iteratively
  * reweighted least squares, k = 1.345, scale = 1.4826 x median
- * |residual|, 30 iterations — the same procedure the shipped formula
- * was fitted with, so a refit on the full set recovers it (3.6784 /
- * 0.4339 against the shipped 3.6743 / 0.4343; the gap is the fit
- * routine's own rounding, not a different model).
+ * |residual|, 30 iterations. A refit on the full set recovers the
+ * shipped constants (3.6784 / 0.4339) exactly — the constants were
+ * aligned to this procedure in v11. Before v11 the shipped constants
+ * were 3.6743 / 0.4343, from the model agent's original fit routine,
+ * not from this function; the full-refit experiment found the gap
+ * (+0.0041 / -0.0004) and the validation showed the aligned constants
+ * are statistically indistinguishable held-out (paired diff mean
+ * -0.00004, 95% CI [-0.00027, +0.00019]), so the alignment loses
+ * nothing and makes the model reproducible from its own code.
  */
 function huberFitLogLog(
   points: { x: number; y: number }[],
@@ -1017,7 +1133,7 @@ function huberFitLogLog(
  * the 92-fit is 3.7417 / 0.4241 against the 93-fit 3.6784 / 0.4339 —
  * a shift well inside the bootstrap's own spread).
  */
-function liveFitProtocols(
+export function liveFitProtocols(
   protocols: ProtocolInput[],
 ): { x: number; y: number }[] {
   const points: { x: number; y: number }[] = [];
@@ -1107,8 +1223,8 @@ export function buildBoard(
   watchlist: string[],
   asOf: string,
 ): { rows: BoardRow[]; live: ScoredProtocol[] } {
-  const oddsTable = buildOddsTable(protocols, asOf);
-  const scored = protocols.map((p) => scoreProtocol(p, asOf, oddsTable));
+  const oddsFit = fitOddsLogit(protocols, asOf);
+  const scored = protocols.map((p) => scoreProtocol(p, asOf, oddsFit));
   const live = scored
     .filter((p) => p.token_status === 'live')
     .sort((a, b) => (b.mcap_usd ?? 0) - (a.mcap_usd ?? 0) || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
@@ -1126,7 +1242,8 @@ export function buildBoard(
     integrity,
     nearest_peers: nearestPricedPeers(p, live),
   }));
-  const { ranges } = bootstrapRankRanges(rows, liveFitProtocols(protocols));
+  const fitPoints = liveFitProtocols(protocols);
+  const { ranges } = bootstrapRankRanges(rows, fitPoints);
   rows.forEach((r) => {
     r.rank_range = ranges.get(r.slug)!;
   });
@@ -1138,10 +1255,10 @@ export function buildBoard(
     rows[0]!.rederive = {
       fitIntercept: FIT_INTERCEPT,
       fitSlope: FIT_LOG_TVL_SLOPE,
-      oddsAlpha: ODDS_ALPHA,
       ageBandEdges: [...AGE_BAND_EDGES],
       unknownAgeDays: UNKNOWN_AGE_DAYS,
-      odds: serializeOddsTable(oddsTable),
+      odds: serializeOddsLogit(oddsFit),
+      fitPoints: serializeFitPoints(fitPoints),
     };
   }
   return { rows, live };

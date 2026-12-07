@@ -10,14 +10,15 @@
 <header class="top">
   <div class="wrap">
     <h1>Token Radar</h1>
-    <p class="tag">Which protocol without a token would its launch be worth most? 198 pre-token protocols, ranked by implied value.</p>
-    <p class="model">How the value is worked out: implied value = value if a token launches &times; token launch odds. The value is fitted, not hand-set: log10(market cap) = 3.6743 + 0.4343 &times; log10(TVL), a Huber robust fit on the 93 live-token protocols in the snapshot that would be board-eligible if they had no token — 5-fold held-out mean log error 0.66, against 0.75 for the old hand-set formula. The odds are the smoothed launch rate for the protocol&rsquo;s category and age band, from the snapshot&rsquo;s own launch record (144 of 758 protocols have launched; held-out AUC 0.59). The 7-day change and the age do not predict a market cap held-out, so they are not in the value formula; age still feeds the odds. The formula uses only the snapshot&rsquo;s own figures — no protocol name is ever hardcoded.</p>
+    <p class="tag">Which protocol without a token would its launch be worth most? 198 pre-token protocols, ranked by implied value. Snapshot: DefiLlama, 14 November 2026.</p>
+    <p class="model">How the value is worked out: implied value = value if a token launches &times; token launch odds. The value is fitted, not hand-set: log10(market cap) = 3.6784 + 0.4339 &times; log10(TVL), a Huber robust fit on the 93 live-token protocols in the snapshot that would be board-eligible if they had no token — 5-fold held-out mean log error 0.66 (mean |log10 error|), against 0.75 for the old hand-set formula. The odds are a ridge logistic regression on category + age band (lambda 3), fitted on the snapshot&rsquo;s own launch record (144 of 758 protocols have launched; 5-fold held-out AUC 0.63, Brier 0.148, against 0.58 and 0.153 for the old smoothed launch rate, and 0.50 and 0.154 for a constant rate). Held out, the odds are calibrated by fifth: the highest-odds fifth launched at 27–29% (31% predicted), the lowest fifth at 8–11% (9% predicted), over two 5-fold splits. Each odds figure carries a 90% range from 500 bootstrap refits; see the Token odds column. The 7-day change and the age do not predict market cap in held-out testing, so they are not in the value formula; age still feeds the odds. The formula uses only the snapshot&rsquo;s own figures — no protocol name is ever hardcoded.</p>
     <p class="rankrange">Ranks are uncertain: each rank&rsquo;s 90% range comes from refitting the value model on 200 bootstrap samples of the 93 live-token protocols.</p>
-    <p class="heldout2">A second, different held-out test agrees: leaving out whole categories and predicting them gives 0.65, the same as the 5-fold test (0.66); fitting on older protocols to predict newer ones gives 0.66.</p>
-    <p class="limits">Limits, stated plainly: a typical fitted value is off by about 4.6&times; (the held-out mean log error is 0.66), the model is weakest on Lending (held-out error 0.86), and the fitted slope varies by era (0.09&ndash;0.53).</p>
+    <p class="heldout2">A second, different held-out test agrees: leaving out whole categories and predicting them gives 0.65, the same as the 5-fold test (0.66); fitting on older protocols and testing on newer ones in three walk-forward windows gives pooled mean log error 0.60 (windows 0.46, 0.51, 0.87) — the newest window is the weakest, driven by three protocols whose market caps sit far off the size curve.</p>
+    <p class="limits">Limits, stated plainly: a typical fitted value is off by about 4.6&times; (the held-out mean log error is 0.66), the model is weakest on Lending (held-out error 0.86), and the fitted slope varies by era (0.09&ndash;0.53). A typical protocol is off by 3.4&times; (the median); the mean is 4.6&times; because a few protocols are off by 100&times; or more. Walk-forward holds at about x4.0 pooled, but the newest window (protocols listed after September 2025) misses by x7.5 — the curve is least reliable exactly where it matters most, on the newest listings. The odds are better than the old smoothed rate but still weak (AUC 0.63), and the logistic model is additive — it cannot express a category &times; age-band interaction, and small categories stay noisy. Each odds figure carries its own 90% range from 500 bootstrap refits of the odds model (typical width about 12 points); in simulation the range contains the true odds about 85 times in 100, not 90 — it is slightly narrow. A 34% odds and a 25% odds are not clearly different.</p>
     <p id="kpi" class="kpi"></p>
-    <p class="noise">Noise control: a junk term (protocol name length) was fitted alongside the value model and rejected by the same 5-fold held-out test — held-out mean log error 0.670 with it, 0.658 without it. The test can reject what does not work.</p>
+    <p class="noise">Noise control: two junk terms (protocol name length, slug hash) were fitted alongside the value model and rejected by the same 5-fold held-out test — held-out mean log error 0.670 and 0.666 with them, 0.658 without. Category terms were tested the same way and rejected too (best variant 0.653 vs 0.658, within noise). The test can reject what does not work.</p>
     <p id="rederive" class="rederive"></p>
+    <p id="refit" class="rederive"></p>
     <p id="integrity" class="integrity"></p>
     <p class="warn">An implied value is a model, not a promise. A high rank does not mean a token will launch, and farming costs real money: every step below names its cost and its time.</p>
     <p class="ledger" id="ledger"></p>
@@ -30,13 +31,14 @@
   </details>
   <section class="controls" aria-label="Filters">
     <span class="controls-title">Filters</span>
-    <label class="search">Search <input id="q" type="search" placeholder="protocol name or slug" autocomplete="off"></label>
+    <label class="search">Search <input id="q" type="search" placeholder="protocol name, slug, category or chain" autocomplete="off"></label>
     <label>Chain <select id="chain"><option value="">All chains</option></select></label>
     <label>Category <select id="cat"><option value="">All categories</option></select></label>
     <label class="check"><input id="wl" type="checkbox"> Watchlist only</label>
     <button id="reset" type="button">Reset</button>
   </section>
   <p id="count" class="count" aria-live="polite"></p>
+  <p class="hint">Per hour = implied value &divide; 11.46 hours of farming over 26 weeks — an expected value, not a wage. If the token never launches, the realised value is $0 and the time is still spent.</p>
   <div class="tablebox">
     <table id="board">
       <thead>

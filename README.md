@@ -14,9 +14,10 @@ dashboard with a detail view and a farm plan for each protocol.
 For each protocol the implied value is an expected value:
 
 ```
-value_if_launched = 10 ^ (3.6743 + 0.4343 x log10(TVL))
-token_odds        = smoothed launch rate for the protocol's category
-                    and age band, from the snapshot's own launch record
+value_if_launched = 10 ^ (3.6784 + 0.4339 x log10(TVL))
+token_odds        = ridge logistic regression on the protocol's
+                    category + age band (lambda 3), fitted on the
+                    snapshot's own launch record
 implied value     = value_if_launched x token_odds
 ```
 
@@ -27,12 +28,16 @@ board-eligible if they had no token. 5-fold held-out: mean |log10 error|
 maturity). The growth and maturity terms were tested and dropped — the
 7-day change and the age do not predict a market cap held-out. Age still
 matters: it predicts whether a token launches at all (3% under 180 days,
-29% past 3 years), so it feeds the odds. The odds are Laplace-smoothed
-(alpha 10) launch rates by (category, age band), falling back to the
-category rate, then the age-band rate, then the global rate 0.190
-(144 of 758 protocols have launched); held-out AUC 0.586, Brier 0.1530
-against 0.1539 for the constant global rate — a real but modest signal.
-Full fit notes, tables and limits: RESEARCH.md.
+29% past 3 years), so it feeds the odds. The odds are a ridge logistic
+regression on one-hot category + age band (lambda 3), fitted at build
+time on all 758 protocols (144 have launched); 5-fold held-out on three
+splits: AUC 0.637/0.635/0.625, Brier 0.1484/0.1484/0.1493, against
+0.583/0.575/0.565 and 0.1526/0.1530/0.1543 for the old Laplace-smoothed
+cell rates it replaced — and 0.154 for the constant global rate. The cell
+table overfitted cell noise (a 0/16 cell is weak evidence, not strong);
+the additive model pools correctly. Still weak overall (AUC 0.63), and
+small categories stay noisy. Full fit notes, tables and limits:
+RESEARCH.md.
 
 Age counts from the listing date to the snapshot date; an unknown listing
 date counts as 365 days. A protocol is live-token when the snapshot
