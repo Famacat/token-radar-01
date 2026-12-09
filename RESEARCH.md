@@ -604,8 +604,70 @@ to the code (09:26, 04-12).
   two 5-fold splits against ~34% predicted, and 43% in-sample). The
   dashboard quotes the coarser fifth-level calibration instead, where
   the gaps are within ~1 standard error on both splits.
-- **Screenshots:** all four retaken from the built out dir at
-  1440×1200 (board; Polymarket detail scrolled to the farm plan;
-  filtered Lending; ledger box open, centred). P3 changed the
-  "At a glance" line visible at the top of the ledger shot, so shot 4
-  was retaken, not reused.
+## v13 — farm-plan audit fixes + P10 (merge 08-12; sliders + deposit tiers deferred to v14)
+
+- **NO model change, NO value/rank change.** Implied values and ranks
+  are identical to v12.1 on all 198 rows. Only farm text, farm cost on
+  72 rows, and the P10 integrity string change (see below).
+- **Gas tables (77 default rows → 67 fixed, 10 kept on default):**
+  T1 aliases Binance → BSC values, Hyperliquid L1 → Hyperliquid
+  values; T2 confidently cheap (Stellar, Monad, Flare, Ink, Ripple,
+  Ronin, World Chain); T3 cheap, exact range medium-confidence
+  (Provenance, Plasma, Arc, RISE, Robinhood Chain, BSquared, Mezo,
+  Morph, Plume Mainnet, Stable, Noble, XION, RSK, Stacks) — T3 ranges
+  are NOT independently verified; max cost error ~$1–$2 per row, nil
+  vs implied. T4 (Pharos, Bittensor, Qubic, Proton, Strato, Reya
+  Network, Bifrost Network, Tempo, Fluent, Canton) stays on default.
+  Correction: RSK/Stacks midpoint is 0.055 (true midpoint of
+  $0.01-$0.10, same as Hyperliquid), not 0.05 as the farm audit wrote.
+- **Category actions (113 rows):** `Dexs` alias → Dexes (21 rows);
+  7 near-miss aliases (Options Vault, Cross Chain Bridge, Leveraged
+  Farming, Uncollateralized Lending, CDP Manager, Interest Rate
+  Derivatives, Stablecoin Wrapper); 17 new categories with first +
+  weekly sentences (Risk Curators, Onchain Capital Allocator, Basis
+  Trading, Chain, Staking Pool, Liquidity Manager, CeDeFi, Dual-Token
+  Stablecoin, Anchor BTC, Decentralized BTC, Payments, Collateral
+  Markets, OTC Marketplace, Governance Incentives, Crypto Card Issuer,
+  Privacy, Indexes).
+- **BTCFi overrides (4 rows):** b14g → Babylon Genesis ($3.87),
+  bitlayer-ybtc-family → Bitlayer ($11.70, equals the default),
+  bima-cdp → Ethereum ($148), chain-fusion → Internet Computer ($3.15).
+  vishwa: interaction chain unverified / no retail farm flow — left on
+  Bitcoin; cost $90. subfrost: interaction chain is Bitcoin L1 (frBTC
+  vaults confirm on Bitcoin blocks) — left on Bitcoin; cost $90.
+  Caveat (bima-cdp): Hemi holds most BIMA TVL ($6.41M collateral vs
+  $1,160 on Ethereum); the farm plan uses the Ethereum CDP per the farm
+  audit framing — if the farmed flow is the Hemi vault, the chain and
+  cost would differ.
+- **Lightning bespoke plan:** the standard template misfires (no smart
+  contracts, no deposit, no token announced), so lightning-network gets
+  7 bespoke steps, same 11.46 h time structure, honest cost ~$12
+  (about 4 on-chain transactions). Farm net $5,342,798 → $5,342,876;
+  value per hour stays $466,220 (it never depended on cost).
+- **Step-1 wording:** "Add the {chain} network" → "Make sure your
+  wallet is set to {chain}" on rows whose own first chain is non-EVM
+  (48 template rows; Lightning's step 1 is bespoke).
+- **Sensitivity sliders + deposit tiers — DEFERRED to v14 (Khoa,
+  option B, 14:30 08-12).** The merge shipped them, but the dashboard
+  then measured 70,428 B vs the 65,536 B text cap, so the dossier
+  truncated the tail of index.html. Khoa chose to ship farm fixes +
+  P10 only. The removed code is preserved at
+  `token-radar-exp-v13-spec-audit/sliders-tiers-deferred.patch`
+  (re-apply on top of this v13 to restore: TVL ±20% / odds ±5pp
+  transient sliders with the four-corner caption, and the
+  Small/Medium/Large deposit tiers with carry at the 26-week T-bill
+  rate 4.531% — $0.79/$2.83/$7.93 on midpoints $35/$125/$350; the
+  headline verdict net stays implied − cost, carry not subtracted).
+  The 07-12-2026 auction set a new 26-week rate of 4.552% — update
+  the carry rate when the tiers are re-added, on Khoa's call. (The
+  one carry sentence in the detail verdict box is pre-existing v12.1
+  text and stays in v13.)
+- **P10:** integrity string `439 below the $50M floor…` →
+  `439 of 758 below the $50M floor…`.
+- **Byte budget — UNDER THE CAP after option B:** dashboard source is
+  63,104 B vs the 65,536 B text cap (v12.1 was 54,272 B; farm fixes +
+  P10 add ~8.8 KB). The full v13 (with sliders/tiers) measured
+  70,428 B and truncated the tail of index.html in the dossier
+  (explicit cut line); option B removed 7,324 B of slider/tier code
+  and the dossier no longer truncates. Dossier 1,547,064 B ≤
+  1,572,864 B. Gate 7/7.

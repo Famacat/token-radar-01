@@ -80,6 +80,32 @@
     ZetaChain: '$0.05-$0.20',
     Manta: '$0.05-$0.20',
     Xai: '$0.02-$0.10',
+    Binance: '$0.10-$0.30',
+    'Hyperliquid L1': '$0.01-$0.10',
+    Stellar: '$0.00-$0.01',
+    Monad: '$0.00-$0.02',
+    Flare: '$0.01-$0.05',
+    Ink: '$0.01-$0.05',
+    Ripple: '$0.00-$0.01',
+    Ronin: '$0.01-$0.05',
+    'World Chain': '$0.01-$0.05',
+    Provenance: '$0.01-$0.05',
+    Plasma: '$0.01-$0.05',
+    Arc: '$0.01-$0.05',
+    RISE: '$0.01-$0.05',
+    'Robinhood Chain': '$0.01-$0.05',
+    BSquared: '$0.01-$0.05',
+    Mezo: '$0.01-$0.05',
+    Morph: '$0.01-$0.05',
+    'Plume Mainnet': '$0.01-$0.05',
+    Stable: '$0.01-$0.05',
+    Noble: '$0.00-$0.01',
+    XION: '$0.00-$0.01',
+    RSK: '$0.01-$0.10',
+    Stacks: '$0.01-$0.10',
+    'Babylon Genesis': '$0.01-$0.05',
+    Bitlayer: '$0.10-$0.50',
+    'Internet Computer': '$0.00-$0.01',
   };
   var GAS_DEFAULT = '$0.10-$0.50';
 
@@ -119,6 +145,27 @@
     'Decentralized Exchange': 'swap a small amount and add both sides as liquidity',
     Lending2: 'supply a stablecoin and borrow a small amount against it',
     Leveraged: 'open a small leveraged position, 2x at most, and watch the funding rate',
+    'Risk Curators':
+      'deposit into the highest-TVL curated vault and check the curator allocation report',
+    'Onchain Capital Allocator':
+      'deposit into the flagship vault and confirm the allocation shows in the dashboard',
+    'Basis Trading': 'deposit into the basis vault and confirm the delta-neutral position is open',
+    Chain: 'bridge a small amount to the chain and use its flagship app once',
+    'Staking Pool': 'stake a small amount and hold the receipt token',
+    'Liquidity Manager': 'deposit both sides into the managed pool and confirm the position is active',
+    CeDeFi: 'deposit into the CeDeFi vault and confirm the position shows',
+    'Dual-Token Stablecoin': 'mint a small amount of the stablecoin against collateral',
+    'Anchor BTC':
+      'deposit a small amount of wrapped BTC into the vault and confirm the receipt token arrives',
+    'Decentralized BTC':
+      'deposit a small amount of wrapped BTC into the vault and confirm the receipt token arrives',
+    Payments: 'make a first payment through the network and confirm it settles',
+    'Collateral Markets': 'supply collateral to the market and confirm the position',
+    'OTC Marketplace': 'place a small OTC quote and confirm it fills',
+    'Governance Incentives': 'lock a small amount for voting power and cast a first vote',
+    'Crypto Card Issuer': 'order the card and make a first small purchase through it',
+    Privacy: 'make a first private transaction and confirm it settles',
+    Indexes: 'buy a small allocation of the index token',
   };
   var FIRST_DEFAULT =
     'make a first deposit into the main product and confirm the position shows up in the dashboard';
@@ -147,7 +194,27 @@
     DEX: 'claim fees and rewards, then add them back as liquidity',
     'Decentralized Exchange': 'claim fees and rewards, then add them back as liquidity',
     Leveraged: 'check the leverage ratio and rebalance if it drifted',
+    'Risk Curators': 'review the latest allocation update and top up the best-performing vault',
+    'Onchain Capital Allocator': 'claim vault yield and re-deposit it into the same vault',
+    'Basis Trading': 'claim basis yield and re-deposit it, checking the funding rate first',
+    Chain: 'use the flagship app once and record the activity',
+    'Staking Pool': 'claim staking yield and re-stake it',
+    'Liquidity Manager': 'claim fees and re-deposit them',
+    CeDeFi: 'claim yield and re-deposit it',
+    'Dual-Token Stablecoin': 'check the peg and collateral ratio',
+    'Anchor BTC': 'claim BTC yield and re-deposit it',
+    'Decentralized BTC': 'claim BTC yield and re-deposit it',
+    Payments: 'make one payment and record the settlement',
+    'Collateral Markets': 'check utilization and top up collateral if needed',
+    'OTC Marketplace': 'review open quotes and settle any that filled',
+    'Governance Incentives': 'vote on active proposals and claim incentives',
+    'Crypto Card Issuer': 'use the card once and record the cashback',
+    Privacy: 'use the private flow once and record it',
+    Indexes: 'check the index composition and rebalance if needed',
   };
+  // Aliases: DefiLlama spellings and near-miss names share the same actions.
+  var ACTION_ALIASES = [['Dexs', 'Dexes'], ['Options Vault', 'Options'], ['Cross Chain Bridge', 'Cross Chain'], ['Leveraged Farming', 'Leveraged'], ['Uncollateralized Lending', 'Lending'], ['CDP Manager', 'CDP'], ['Interest Rate Derivatives', 'Derivatives'], ['Stablecoin Wrapper', 'Stablecoins']];
+  ACTION_ALIASES.forEach(function (p) { FIRST_ACTIONS[p[0]] = FIRST_ACTIONS[p[1]]; WEEKLY_ACTIONS[p[0]] = WEEKLY_ACTIONS[p[1]]; });
   var WEEKLY_DEFAULT = 'use the main product once and record the activity';
 
   function firstActionFor(category) {
@@ -161,15 +228,54 @@
   }
 
   // ------------------------------------------------------------- farm steps
+  // Interaction-chain overrides (as in model.ts): the TVL-largest chain
+  // (Bitcoin L1) is not where the user acts for these BTCFi protocols.
+  // vishwa and subfrost are NOT overridden (no retail flow; Bitcoin L1).
+  var CHAIN_OVERRIDE = {
+    b14g: 'Babylon Genesis',
+    'bitlayer-ybtc-family': 'Bitlayer',
+    'bima-cdp': 'Ethereum',
+    'chain-fusion': 'Internet Computer',
+  };
+
+  function farmChainFor(protocol) {
+    if (protocol.slug in CHAIN_OVERRIDE) return CHAIN_OVERRIDE[protocol.slug];
+    return protocol.chains && protocol.chains.length > 0 ? protocol.chains[0] : 'its main chain';
+  }
+
+  // Chains whose wallets do not use MetaMask's "add the network" wording.
+  var NON_EVM_CHAINS = {};
+  'Solana|Stellar|Bitcoin|Sui|Algorand|Ripple|Aptos|Noble|XION|Bittensor|Qubic|Proton|Canton'.split('|').forEach(function (c) { NON_EVM_CHAINS[c] = 1; });
+
+  // Bespoke plan for lightning-network (as in model.ts): same 11.46 h,
+  // honest cost ~$12 (about 4 on-chain tx), set by the board.
+  function lightningStepsFor() {
+    return [
+      'Set up a fresh non-custodial Lightning wallet for Lightning Network — a mobile wallet such as Phoenix or Breez for a small position, or your own node (LND or Core Lightning) for a large one — and never reuse a wallet holding large funds for airdrop farming. Back up the seed phrase on paper and store it offline, then verify the official site and app from the project docs before installing, and beware of lookalike wallets and fake airdrop links. Cost: $0 (a hardware wallet costs about $50-$150 if you buy one). Time: about 20 minutes.',
+      'Fund the wallet in three sizes: small $20-$50 to learn the flow, medium $50-$200 for a steady position, or large $200-$500 only after the first channel works. Move BTC from on-chain to Lightning with a submarine swap or an exchange withdrawal to a Lightning address, and keep a little BTC on-chain aside for opening and closing channels — on Bitcoin one on-chain transaction costs about $1.00-$5.00. Swap fees vary by route, so check the quoted fee before confirming. Cost: about $1-$5 in swap and on-chain fees. Time: about 15-30 minutes.',
+      'Open your first payment channel to a well-connected, high-capacity node: start small, about $20-$50 of capacity, and confirm the channel shows as active before adding more. If the channel does not confirm, stop and re-check the node address and the on-chain fee in the official docs. Cost: one on-chain transaction, about $1-$5. Time: about 15 minutes.',
+      'Repeat weekly: send one real Lightning payment through your channel — a small purchase, a tip, or a payment to a second wallet you control — and confirm it settles instantly. One steady payment a week beats a single large channel for most activity-based systems. Lightning payments themselves cost a fraction of a cent; only opening or closing a channel pays an on-chain fee, so do that when on-chain fees are low. Log each week in one place with the date and payment hash. Cost: near $0 per payment. Time: about 10-15 minutes a week.',
+      'Scale up gradually, and only after the first channel has run a full week without issues: open a second channel to a different well-connected node, or add capacity to the first — another $50-$200 for a medium position, or $200-$500 for a large one — and only with funds you can leave locked in channels for months, since closing a channel early costs another on-chain fee. Check the first channel is healthy first, then add. Cost: one on-chain transaction, about $1-$5. Time: about 15 minutes.',
+      'Plan your exit now: Lightning has announced no token, so treat any future distribution as speculative — if one ever appears, claim it promptly inside the claim window, then close half your channels and leave the rest open for any second distribution; if no token appears after 6-12 months, close the channels and move the BTC back on-chain. Watch for on-chain fee spikes when closing, and never pay a third party to claim for you. Cost: one on-chain transaction per channel closed, about $1-$5 each. Time: about 30 minutes.',
+      'Track the position every week: check that channels are still open and balanced and routing fees earned still show correctly, and save each payment hash plus a dated screenshot of the channel list as proof of activity — one folder per protocol with the date in each file name works. If a channel or balance ever looks wrong, note the date and take a screenshot before it changes. Cost: $0. Time: about 10 minutes a week.',
+    ];
+  }
+
   function farmStepsFor(protocol) {
+    if (protocol.slug === 'lightning-network') return lightningStepsFor();
     var name = protocol.name;
-    var chain = protocol.chains && protocol.chains.length > 0 ? protocol.chains[0] : 'its main chain';
+    var chain = farmChainFor(protocol);
     var gas = gasFor(chain);
     var category = protocol.category === null || protocol.category === undefined ? 'protocol' : protocol.category;
     var first = firstActionFor(protocol.category);
     var weekly = weeklyActionFor(protocol.category);
+    // Step 1 wording follows the protocol's own first chain, not the override.
+    var firstChain = protocol.chains && protocol.chains.length > 0 ? protocol.chains[0] : '';
+    var wallet = NON_EVM_CHAINS[firstChain]
+      ? 'Make sure your wallet is set to ' + chain
+      : 'Add the ' + chain + ' network';
     return [
-      'Set up a fresh wallet for ' + name + ' on ' + chain + ' - a separate browser wallet for a small position, or a hardware wallet for a large one - and never reuse a wallet holding large funds for airdrop farming. Add the ' + chain + ' network, then verify the official site and contract addresses from the protocol docs before connecting, and beware of lookalike sites and fake airdrop links. Cost: $0 (a hardware wallet costs about $50-$150 if you buy one). Time: about 20 minutes.',
+      'Set up a fresh wallet for ' + name + ' on ' + chain + ' - a separate browser wallet for a small position, or a hardware wallet for a large one - and never reuse a wallet holding large funds for airdrop farming. ' + wallet + ', then verify the official site and contract addresses from the protocol docs before connecting, and beware of lookalike sites and fake airdrop links. Cost: $0 (a hardware wallet costs about $50-$150 if you buy one). Time: about 20 minutes.',
       'Fund the wallet in three sizes: small $20-$50 to learn the flow, medium $50-$200 for a steady position, or large $200-$500 only after the first deposit works. Move a stablecoin to ' + chain + ' with a reputable bridge or an exchange withdrawal, and keep a little of the native token aside for gas - on ' + chain + ' one transaction costs about ' + gas + '. Bridge fees vary by route, so check the quoted fee before confirming. Cost: about $1-$5 in bridge and gas fees. Time: about 15-30 minutes.',
       'Make your first ' + category + ' interaction: ' + first + '. Start small, about $20-$50, set a low slippage tolerance (around 0.5%-1%) on any swap, and confirm the transaction succeeds and the position shows up in the dashboard before adding more money. If the position does not appear, stop and re-check the contract address in the official docs. Cost: gas only, about ' + gas + ' per transaction. Time: about 15 minutes.',
       'Repeat weekly: ' + weekly + '. One steady interaction a week beats a single large deposit for most points systems. Do it when gas is cheap - on ' + chain + ' a transaction costs about ' + gas + ', and if gas spikes, wait for a quieter hour rather than overpaying. Log each week in one place with the date and transaction hash. Cost: gas only, about ' + gas + ' per transaction. Time: about 10-15 minutes a week.',
